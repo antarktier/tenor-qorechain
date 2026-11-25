@@ -1,0 +1,10 @@
+{
+  "name": "@tenor/service",
+  "type": "module",
+  "exports": "./src/api.ts",
+  "dependencies": {
+    "@tenor/core": "workspace:*",
+    "viem": "^2.58.6",
+    "zod": "^4.0.0"
+  }
+}
