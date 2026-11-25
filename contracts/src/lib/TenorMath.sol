@@ -32,21 +32,23 @@ library TenorMath {
             prod1 := sub(prod1, gt(remainder, prod0))
             prod0 := sub(prod0, remainder)
         }
-        uint256 twos = d & (~d + 1);
-        assembly {
-            d := div(d, twos)
-            prod0 := div(prod0, twos)
-            twos := add(div(sub(0, twos), twos), 1)
+        unchecked {
+            uint256 twos = d & (~d + 1);
+            assembly {
+                d := div(d, twos)
+                prod0 := div(prod0, twos)
+                twos := add(div(sub(0, twos), twos), 1)
+            }
+            prod0 |= prod1 * twos;
+            uint256 inverse = (3 * d) ^ 2;
+            inverse *= 2 - d * inverse;
+            inverse *= 2 - d * inverse;
+            inverse *= 2 - d * inverse;
+            inverse *= 2 - d * inverse;
+            inverse *= 2 - d * inverse;
+            inverse *= 2 - d * inverse;
+            result = prod0 * inverse;
         }
-        prod0 |= prod1 * twos;
-        uint256 inverse = (3 * d) ^ 2;
-        inverse *= 2 - d * inverse;
-        inverse *= 2 - d * inverse;
-        inverse *= 2 - d * inverse;
-        inverse *= 2 - d * inverse;
-        inverse *= 2 - d * inverse;
-        inverse *= 2 - d * inverse;
-        result = prod0 * inverse;
     }
 
     /// @notice ceil(a * b / d).
