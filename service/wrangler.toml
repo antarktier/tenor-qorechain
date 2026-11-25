@@ -1,0 +1,27 @@
+name = "tenor-api"
+main = "dist/worker.js"
+compatibility_date = "2026-06-01"
+workers_dev = false
+preview_urls = false
+
+routes = [{ pattern = "tenor-api.antarktier.com", custom_domain = true }]
+
+[triggers]
+crons = ["* * * * *"]
+
+[[d1_databases]]
+binding = "DB"
+database_name = "tenor-diana"
+database_id = "204a9bc3-d025-4548-a9f8-823c2c3f23eb"
+migrations_dir = "migrations"
+
+[vars]
+TENOR_NETWORK = "diana"
+TENOR_RPC_URL = "https://evm-testnet.qore.host"
+TENOR_CONTRACT = "0x98B90284751Eb801fa8bb2D5599BaD2fa287fB79"
+TENOR_DEPLOY_BLOCK = "10731329"
+TENOR_CHAIN_ID = "9800"
+TENOR_CORS_ORIGINS = "https://tenor.antarktier.com"
+TENOR_BLOCKS_PER_TICK = "2000"
+TENOR_EXPLORER = "https://explore.qore.network"
+TENOR_TOKENS = "[{\"address\": \"0x591dA3F4152F6492F1d93dA04e79fF32680c07f0\", \"symbol\": \"tWETH\", \"decimals\": 18}, {\"address\": \"0xde4d651CD8E1B7CA57Acb38563B70ac02015B97a\", \"symbol\": \"tUSDC\", \"decimals\": 6}]"
