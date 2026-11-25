@@ -1,0 +1,13 @@
+{
+  "name": "@tenor/core",
+  "type": "module",
+  "exports": {
+    ".": "./src/index.ts",
+    "./sign": "./src/sign.ts",
+    "./devnet": "./src/devnet.ts"
+  },
+  "dependencies": {
+    "@qorechain/qoresign": "0.2.0",
+    "viem": "^2.58.6"
+  }
+}
