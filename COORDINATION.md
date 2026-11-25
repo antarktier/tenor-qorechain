@@ -52,7 +52,9 @@ Views: `seriesCount`, `seriesAt(i)`, `seriesParams(id)`, `seriesState(id)`, `ser
 Events: `SeriesCreated`, `Deposited`, `Withdrawn`, `Written`, `TransferSingle` (ERC-1155 style, id = seriesId), `Exercised`, `Cancelled`, `SeriesFinalized`, `Reclaimed`, `OrderFilled`, `OrderCancelledEvent`, `AuthorizationConsumed`, `MinNonceRaised`, `TokenApproval`.
 
 ## API (`service/`, https://tenor-api.antarktier.com) — implemented (backend worker, 21:50)
+
 All uints are decimal strings, addresses checksummed unless noted (indexed columns lowercase). Errors: `{error}` with 400/404/413/502.
+
 - `GET /health` → `{ok, network, indexedBlock, events, orders, series}`
 - `GET /config` → `{network, chainId, rpc, tenor, deployBlock, tokens:[{address,symbol,decimals}], explorer}` (same shape as `deployments/<network>.json`)
 - `GET /series` → `[{id, underlying, strikeAsset, strikePrice, contractSize, expiry, optionType:"call"|"put", exerciseStyle:"american"|"european", createdTx, written, exercised, cancelled, openInterest, tradedVolume}]`; `GET /series/:id` → one
@@ -63,6 +65,7 @@ All uints are decimal strings, addresses checksummed unless noted (indexed colum
 - CORS: `https://tenor.antarktier.com` + any `http://localhost|127.0.0.1:<port>`.
 
 ## Local devnet (implemented)
+
 `bun run devnet` → Anvil 127.0.0.1:8545 chain 9800, MockQorePQC etched at 0x…0a01/0a02, dev keys for Anvil mnemonic accounts 0–3 registered (pubkey = canonical ML-DSA-87 key from `@tenor/core/devnet` `devIdentity(i)`), demo tokens `tWETH` (18 dp, `faucet()` 10 per day) and `tUSDC` (6 dp, `faucet()` 50,000 per day), Tenor (owner = account 0), writes `deployments/local.json`, API on 127.0.0.1:8788 (`TENOR_API_PORT`). Mock rule confirmed: signature = `keccak256(abi.encode(pubkey, message))` (32 bytes), use `mockSignature` from `@tenor/core/devnet`. `scripts/local-chain.ts` exports `startLocal({port,path})` for e2e harnesses.
 Core is live: import `@tenor/core` (`tenorAbi`, `seriesId`, `orderHash`, `authorizationMessage`, `orderMessage`, math/payoff/pricing) and `@tenor/core/sign` (`signAuthorization`, `signOrder`, `verifyPayload`). Add `"app"` to root `workspaces` when you land app/.
 
