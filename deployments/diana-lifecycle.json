@@ -1,0 +1,181 @@
+{
+  "createSeries tWETH 14d 1800 C": {
+    "tx": "0xd14f8a6d034f76a87ea6b456819a8d7218e5af7d06c1111162777de1c099e63c",
+    "url": "https://explore.qore.network/tx/0xd14f8a6d034f76a87ea6b456819a8d7218e5af7d06c1111162777de1c099e63c",
+    "gasUsed": "209660",
+    "block": 10731417
+  },
+  "createSeries tWETH 14d 1800 P": {
+    "tx": "0x96c9e9a24e3d93e5b2a7a0265b47666ec8e80eca772622512e8538a03dc3dc78",
+    "url": "https://explore.qore.network/tx/0x96c9e9a24e3d93e5b2a7a0265b47666ec8e80eca772622512e8538a03dc3dc78",
+    "gasUsed": "192572",
+    "block": 10731418
+  },
+  "createSeries tWETH 14d 2000 C": {
+    "tx": "0x9abe120d0d4f7af83de8f8dd007248758babf0a280ad1f8a5291c7189a2bee3c",
+    "url": "https://explore.qore.network/tx/0x9abe120d0d4f7af83de8f8dd007248758babf0a280ad1f8a5291c7189a2bee3c",
+    "gasUsed": "192560",
+    "block": 10731419
+  },
+  "createSeries tWETH 14d 2000 P": {
+    "tx": "0x8475d9103131d40cf0c4c36a59f8ebdef798f0a77265c7c4a6326463f08e92c6",
+    "url": "https://explore.qore.network/tx/0x8475d9103131d40cf0c4c36a59f8ebdef798f0a77265c7c4a6326463f08e92c6",
+    "gasUsed": "192572",
+    "block": 10731420
+  },
+  "createSeries tWETH 14d 2200 C": {
+    "tx": "0x5ee26730d974547eab71bbeb6ca76b1c216197d25c171900fd9dd59cd90fb4f2",
+    "url": "https://explore.qore.network/tx/0x5ee26730d974547eab71bbeb6ca76b1c216197d25c171900fd9dd59cd90fb4f2",
+    "gasUsed": "192560",
+    "block": 10731421
+  },
+  "createSeries tWETH 14d 2200 P": {
+    "tx": "0x8182d6aca23f1efcfcb47ee4a1291047e6063ea2052d8bf8f433ae12e8e057e6",
+    "url": "https://explore.qore.network/tx/0x8182d6aca23f1efcfcb47ee4a1291047e6063ea2052d8bf8f433ae12e8e057e6",
+    "gasUsed": "192572",
+    "block": 10731422
+  },
+  "createSeries tWETH 28d 1800 C": {
+    "tx": "0xa758833b9be0ea8cb7fdb50ee93d7bbe4ad8654aa2ecc8e15b519c64d10866e0",
+    "url": "https://explore.qore.network/tx/0xa758833b9be0ea8cb7fdb50ee93d7bbe4ad8654aa2ecc8e15b519c64d10866e0",
+    "gasUsed": "192560",
+    "block": 10731423
+  },
+  "createSeries tWETH 28d 1800 P": {
+    "tx": "0x554daf011316a958498106932638605b76a8749d7e6a8341a3e310d53c861985",
+    "url": "https://explore.qore.network/tx/0x554daf011316a958498106932638605b76a8749d7e6a8341a3e310d53c861985",
+    "gasUsed": "192572",
+    "block": 10731424
+  },
+  "createSeries tWETH 28d 2000 C": {
+    "tx": "0xab2888431081b65e79e560903b10dc8f0974780522330447e6715b70338f4de5",
+    "url": "https://explore.qore.network/tx/0xab2888431081b65e79e560903b10dc8f0974780522330447e6715b70338f4de5",
+    "gasUsed": "192560",
+    "block": 10731425
+  },
+  "createSeries tWETH 28d 2000 P": {
+    "tx": "0x0528da0684fc52d5e201a85e52bfa26037ceb9ff49a2c334b8b1b93a815fff15",
+    "url": "https://explore.qore.network/tx/0x0528da0684fc52d5e201a85e52bfa26037ceb9ff49a2c334b8b1b93a815fff15",
+    "gasUsed": "192572",
+    "block": 10731426
+  },
+  "createSeries tWETH 28d 2200 C": {
+    "tx": "0xfeb4799ecc1029f88c5fcdd92c7ec06eab45aae0fc97657a4bb1451829e1b2a9",
+    "url": "https://explore.qore.network/tx/0xfeb4799ecc1029f88c5fcdd92c7ec06eab45aae0fc97657a4bb1451829e1b2a9",
+    "gasUsed": "192560",
+    "block": 10731427
+  },
+  "createSeries tWETH 28d 2200 P": {
+    "tx": "0x4574ca9a71121279e5c2504363ea48a654e3f681d9e88c4f976371fb83d0e502",
+    "url": "https://explore.qore.network/tx/0x4574ca9a71121279e5c2504363ea48a654e3f681d9e88c4f976371fb83d0e502",
+    "gasUsed": "192572",
+    "block": 10731428
+  },
+  "createSeries tWETH 30m 2000 C (lifecycle)": {
+    "tx": "0x128a5bfbdcdb7b0334929f5e78b1f96d4077cddf6624bead7b4a8b392f13c896",
+    "url": "https://explore.qore.network/tx/0x128a5bfbdcdb7b0334929f5e78b1f96d4077cddf6624bead7b4a8b392f13c896",
+    "gasUsed": "192572",
+    "block": 10731429
+  },
+  "writer faucet tWETH": {
+    "tx": "0xcad91e17cda1048c8153ff219db4ed32b450af600e8ba06831b928e1fa57d5c8",
+    "url": "https://explore.qore.network/tx/0xcad91e17cda1048c8153ff219db4ed32b450af600e8ba06831b928e1fa57d5c8",
+    "gasUsed": "90264",
+    "block": 10731430
+  },
+  "writer approve tWETH": {
+    "tx": "0x6a4a86d5642b252a4b9cd26fbb81ec3cd14de074d9f60494a481581f52151fb1",
+    "url": "https://explore.qore.network/tx/0x6a4a86d5642b252a4b9cd26fbb81ec3cd14de074d9f60494a481581f52151fb1",
+    "gasUsed": "45902",
+    "block": 10731431
+  },
+  "writer deposit tWETH": {
+    "tx": "0x48af56e2ba85c75a9ee031dc6641bf806567baea89673915e200d4115942b448",
+    "url": "https://explore.qore.network/tx/0x48af56e2ba85c75a9ee031dc6641bf806567baea89673915e200d4115942b448",
+    "gasUsed": "109402",
+    "block": 10731432
+  },
+  "holder faucet tUSDC": {
+    "tx": "0x7c03ed2b1b16cf242f0bda58e83d396f5eb19eacdb50853332a4875a6c3d07e9",
+    "url": "https://explore.qore.network/tx/0x7c03ed2b1b16cf242f0bda58e83d396f5eb19eacdb50853332a4875a6c3d07e9",
+    "gasUsed": "90264",
+    "block": 10731433
+  },
+  "holder approve tUSDC": {
+    "tx": "0x5fef33cf3f0df9c352eab27ab58527ed620272be00a0d352d8f4b98b04f2d86b",
+    "url": "https://explore.qore.network/tx/0x5fef33cf3f0df9c352eab27ab58527ed620272be00a0d352d8f4b98b04f2d86b",
+    "gasUsed": "45902",
+    "block": 10731434
+  },
+  "holder deposit tUSDC": {
+    "tx": "0x5064b50265341a2ccc2e414d9ec9693975c0719be4e945506e6dcf255b316749",
+    "url": "https://explore.qore.network/tx/0x5064b50265341a2ccc2e414d9ec9693975c0719be4e945506e6dcf255b316749",
+    "gasUsed": "109378",
+    "block": 10731435
+  },
+  "order": {
+    "hash": "0x82ae66535036088897ae62c3d755157d898ccfa7656832298ffdaf1977183128",
+    "apiStatus": 201
+  },
+  "holder fills 4 of 10 (primary issuance, premium settlement)": {
+    "tx": "0xa1493f698fc25fa2c9e5dbe7c5c0f73ad5382cfd14441aab4e5f0ad8c28c0e11",
+    "url": "https://explore.qore.network/tx/0xa1493f698fc25fa2c9e5dbe7c5c0f73ad5382cfd14441aab4e5f0ad8c28c0e11",
+    "gasUsed": "684312",
+    "block": 10731436
+  },
+  "holder exercises 1 (physical settlement)": {
+    "tx": "0x16b90e4014ab6fc39e6e5677bd2226efc4df7788631c095aeb234250297ca697",
+    "url": "https://explore.qore.network/tx/0x16b90e4014ab6fc39e6e5677bd2226efc4df7788631c095aeb234250297ca697",
+    "gasUsed": "391161",
+    "block": 10731437
+  },
+  "holder transfers 1 long to writer": {
+    "tx": "0x53a8825e99daad7092c2e1516276cbad20a25b3b37279db0382e3614c9cf7c5f",
+    "url": "https://explore.qore.network/tx/0x53a8825e99daad7092c2e1516276cbad20a25b3b37279db0382e3614c9cf7c5f",
+    "gasUsed": "281391",
+    "block": 10731438
+  },
+  "writer cancels 1 matched pair": {
+    "tx": "0xef6425b99e7cc117f99ff9dd6797c708bf46e6093e7acea7af15f685b7b9662a",
+    "url": "https://explore.qore.network/tx/0xef6425b99e7cc117f99ff9dd6797c708bf46e6093e7acea7af15f685b7b9662a",
+    "gasUsed": "340822",
+    "block": 10731439
+  },
+  "resale": {
+    "hash": "0xa81495efc68f1ff498548b4fb8afb89387433946f5d20b934e2dcc58a7a47f4d"
+  },
+  "writer faucet tUSDC": {
+    "tx": "0x8847103f6493bba9ab281a75fe96fa5953657059feea773414e9e547c43854ec",
+    "url": "https://explore.qore.network/tx/0x8847103f6493bba9ab281a75fe96fa5953657059feea773414e9e547c43854ec",
+    "gasUsed": "73164",
+    "block": 10731440
+  },
+  "writer approve tUSDC": {
+    "tx": "0x5cb22f787d5b4494b7d9a6f93709acb38e095731d5a16b833948c9a213c12955",
+    "url": "https://explore.qore.network/tx/0x5cb22f787d5b4494b7d9a6f93709acb38e095731d5a16b833948c9a213c12955",
+    "gasUsed": "45902",
+    "block": 10731441
+  },
+  "writer deposit tUSDC": {
+    "tx": "0x85f4f221615b84a71d741e91bdd6ed07766fb163c852b79d6ec87d5016b19da5",
+    "url": "https://explore.qore.network/tx/0x85f4f221615b84a71d741e91bdd6ed07766fb163c852b79d6ec87d5016b19da5",
+    "gasUsed": "62866",
+    "block": 10731442
+  },
+  "writer buys 1 long on the secondary market": {
+    "tx": "0x35b2bc214366b5e7ef98a1a9966ffa430e7d995a7d41bd82353b3fdeeed3127d",
+    "url": "https://explore.qore.network/tx/0x35b2bc214366b5e7ef98a1a9966ffa430e7d995a7d41bd82353b3fdeeed3127d",
+    "gasUsed": "521071",
+    "block": 10731443
+  },
+  "holder writes 2 puts (strike collateral)": {
+    "tx": "0xfb161ccd74d5cb72b0dada0f53916037f9a7211200649c44681060fd2198d086",
+    "url": "https://explore.qore.network/tx/0xfb161ccd74d5cb72b0dada0f53916037f9a7211200649c44681060fd2198d086",
+    "gasUsed": "412004",
+    "block": 10731444
+  },
+  "shortSeries": {
+    "id": "0x99854b7db2bb2d1ba54595876c9c79ceb0a9f64956b72bdc6cfdfbfd1cd7e064",
+    "expiry": 1795616764
+  }
+}
