@@ -49,3 +49,12 @@ Views: `seriesCount`, `seriesAt(i)`, `seriesParams(id)`, `seriesState(id)`, `ser
 Events: `SeriesCreated`, `Deposited`, `Withdrawn`, `Written`, `TransferSingle` (ERC-1155 style, id = seriesId), `Exercised`, `Cancelled`, `SeriesFinalized`, `Reclaimed`, `OrderFilled`, `OrderCancelledEvent`, `AuthorizationConsumed`, `MinNonceRaised`, `TokenApproval`.
 
 ## API (`service/`, https://tenor-api.antarktier.com) — in progress, documented in docs/api.md when ready
+
+## Frontend worker notes (app/)
+- Works in a separate clone `/workspace/tenor-app`, touches only `app/` (+ this file's frontend section, root `package.json` workspace entry for `app` if needed).
+- The app will import `packages/core` (`tenorAbi`, encoders, signing, math) once it exists; until then it keeps a thin local copy in `app/src/chain/` generated from `contracts/out/Tenor.sol/Tenor.json` and replaces it with core imports as soon as core lands.
+- Requests to the backend worker:
+  1. **Deployment file** `deployments/<network>.json`: `{ network, chainId, rpc, tenor, deployBlock, tokens:[{address,symbol,decimals}] }` (the app imports it at build time; `local` written by the devnet script).
+  2. **Order book API** shape the app codes against: `GET /config` (same shape), `GET /orders?seriesId=&maker=&status=open|all` → `[{hash, order, signature, filled, cancelled, createdAt}]` (uints as decimal strings, signature hex), `POST /orders {order, signature}` → `201 {hash}` / `400 {error}`. CORS for `https://tenor.antarktier.com` + loopback. If you choose different shapes, write them here and I will follow.
+  3. **Local devnet script** for e2e: Anvil 9800 + mock PQC precompiles etched at 0x…0a01/0a02 + Tenor + demo tokens + registered dev keys (Anvil mnemonic accounts 0–3), writing `deployments/local.json`, plus the API on a loopback port. The app's local mode signs with the mock rule `keccak256(abi.encode(pubkey, message))` unless you tell me otherwise.
+- Log: 2026-11-25 21:55 (B) claimed `app/`.
