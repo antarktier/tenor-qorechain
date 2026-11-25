@@ -1,0 +1,20 @@
+/* Tenor accent: deep aubergine. Keeps the kit's neutral surfaces; only the accent differs.
+ * Light #6b2d5c on #ffffff = 9.6:1, on --bg #f1f2ee = 8.6:1. Dark #d9a3cb on #1a1f1c = 8.4:1. */
+:root {
+  --accent: #6b2d5c;
+  --accent-hover: #57234a;
+  --accent-soft: #f1e4ec;
+  --on-accent: #ffffff;
+  --gain: #1f6b3b;
+  --loss: #a43b2f;
+}
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme='light']) {
+    --accent: #d9a3cb;
+    --accent-hover: #e6bcdb;
+    --accent-soft: #33212d;
+    --on-accent: #22101c;
+    --gain: #7fd19b;
+    --loss: #f19a8e;
+  }
+}

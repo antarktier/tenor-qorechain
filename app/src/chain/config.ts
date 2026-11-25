@@ -20,7 +20,8 @@ export function isLoopback(url: string): boolean {
 }
 
 export function normalizeDeployment(raw: Deployment): Deployment {
-  if (!raw || typeof raw.tenor !== 'string' || !Array.isArray(raw.tokens)) throw new Error('Deployment file is missing the Tenor address or token list.')
+  if (!raw || typeof raw.tenor !== 'string' || !Array.isArray(raw.tokens))
+    throw new Error('Deployment file is missing the Tenor address or token list.')
   return {
     ...raw,
     chainId: Number(raw.chainId),

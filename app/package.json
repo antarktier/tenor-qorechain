@@ -12,7 +12,6 @@
     "test": "vp test run",
     "test:e2e": "playwright test",
     "preview": "vp preview",
-    "sync-abi": "bun scripts/sync-abi.ts",
     "deploy": "vp build && wrangler deploy"
   },
   "dependencies": {

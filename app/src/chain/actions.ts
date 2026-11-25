@@ -2,7 +2,16 @@ import { erc20Abi, type Address, type Hex, type PublicClient } from 'viem'
 import { minNonce } from './client'
 import { encodeAuthorization, encodeOrder, freshNonce, orderHash } from './encode'
 import { tenorAbi } from './tenor-abi'
-import { FLAG_TAKER_WRITES, ZERO_ADDRESS, ZERO_BYTES32, type Authorization, type Deployment, type Op, type Order, type SeriesParams } from './types'
+import {
+  FLAG_TAKER_WRITES,
+  ZERO_ADDRESS,
+  ZERO_BYTES32,
+  type Authorization,
+  type Deployment,
+  type Op,
+  type Order,
+  type SeriesParams,
+} from './types'
 import type { Session } from './wallet'
 import type { BookEntry } from './orders'
 
@@ -34,7 +43,13 @@ export async function buildAuth(ctx: Ctx, op: Op, fields: AuthFields, now = Math
   }
 }
 
-async function send(ctx: Ctx, functionName: string, args: readonly unknown[], address: Address = ctx.d.tenor, abi: unknown = tenorAbi): Promise<Hex> {
+async function send(
+  ctx: Ctx,
+  functionName: string,
+  args: readonly unknown[],
+  address: Address = ctx.d.tenor,
+  abi: unknown = tenorAbi,
+): Promise<Hex> {
   const wallet = await ctx.session.wallet()
   const request = { address, abi, functionName, args, account: wallet.account ?? ctx.session.address, chain: wallet.chain }
   // Simulate first so contract errors surface with their decoded names before the wallet prompt.
@@ -46,7 +61,12 @@ async function send(ctx: Ctx, functionName: string, args: readonly unknown[], ad
 }
 
 /** Sign an authorization with the account's ML-DSA-87 key and submit the matching entry point. */
-export async function authorized(ctx: Ctx, functionName: 'withdraw' | 'write' | 'exercise' | 'cancel' | 'reclaim' | 'transferPosition' | 'raiseMinNonce', op: Op, fields: AuthFields) {
+export async function authorized(
+  ctx: Ctx,
+  functionName: 'withdraw' | 'write' | 'exercise' | 'cancel' | 'reclaim' | 'transferPosition' | 'raiseMinNonce',
+  op: Op,
+  fields: AuthFields,
+) {
   const auth = await buildAuth(ctx, op, fields)
   const signature = await ctx.session.signPq(encodeAuthorization(auth))
   return send(ctx, functionName, [auth, signature])
@@ -60,7 +80,11 @@ export async function deposit(ctx: Ctx, token: Address, amount: bigint, allowanc
 export const createSeries = (ctx: Ctx, params: SeriesParams) => send(ctx, 'createSeries', [params])
 export const finalizeSeries = (ctx: Ctx, seriesId: Hex) => send(ctx, 'finalize', [seriesId])
 
-export async function signOrder(ctx: Ctx, fields: Pick<Order, 'seriesId' | 'isBuy' | 'writeOnFill' | 'quantity' | 'premiumPerOption' | 'premiumToken'>, ttlSeconds: number) {
+export async function signOrder(
+  ctx: Ctx,
+  fields: Pick<Order, 'seriesId' | 'isBuy' | 'writeOnFill' | 'quantity' | 'premiumPerOption' | 'premiumToken'>,
+  ttlSeconds: number,
+) {
   const floor = await minNonce(ctx.client, ctx.d.tenor, ctx.session.address)
   const order: Order = {
     ...fields,

@@ -5,5 +5,5 @@
   "workers_dev": false,
   "preview_urls": false,
   "routes": [{ "pattern": "tenor.antarktier.com", "custom_domain": true }],
-  "assets": { "directory": "./dist", "not_found_handling": "single-page-application" }
+  "assets": { "directory": "./dist", "not_found_handling": "single-page-application" },
 }

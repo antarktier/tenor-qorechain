@@ -1,5 +1,6 @@
 import tailwindcss from '@tailwindcss/vite'
 import react from '@vitejs/plugin-react'
+import { fileURLToPath } from 'node:url'
 import { defineConfig, lazyPlugins } from 'vite-plus'
 
 export default defineConfig({
@@ -7,7 +8,7 @@ export default defineConfig({
     singleQuote: true,
     semi: false,
     printWidth: 140,
-    ignorePatterns: ['dist/**', 'node_modules/**', 'playwright-report/**', 'test-results/**', 'src/chain/tenor-abi.ts'],
+    ignorePatterns: ['dist/**', 'node_modules/**', 'playwright-report/**', 'test-results/**'],
   },
   lint: {
     ignorePatterns: ['dist/**', 'node_modules/**', 'playwright-report/**', 'test-results/**'],
@@ -16,6 +17,7 @@ export default defineConfig({
     options: { typeAware: true, typeCheck: true },
   },
   plugins: lazyPlugins(() => [react(), tailwindcss()]),
+  resolve: { alias: { '@tenor/core': fileURLToPath(new URL('../packages/core/src/index.ts', import.meta.url)) } },
   clearScreen: false,
   build: {
     target: 'es2022',
@@ -25,7 +27,12 @@ export default defineConfig({
         warn(warning)
       },
       output: {
-        codeSplitting: { groups: [{ name: 'evm', test: /\/viem\// }, { name: 'qoresign', test: /\/(@qorechain|@noble)\// }] },
+        codeSplitting: {
+          groups: [
+            { name: 'evm', test: /\/viem\// },
+            { name: 'qoresign', test: /\/(@qorechain|@noble)\// },
+          ],
+        },
       },
     },
   },

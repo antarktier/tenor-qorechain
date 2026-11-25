@@ -16,7 +16,8 @@
     "noUnusedLocals": true,
     "noUnusedParameters": true,
     "noFallthroughCasesInSwitch": true,
-    "types": ["bun", "vite-plus/client"]
+    "types": ["bun", "vite-plus/client"],
+    "paths": { "@tenor/core": ["../packages/core/src/index.ts"] }
   },
   "include": ["src", "e2e", "scripts", "*.ts"]
 }
