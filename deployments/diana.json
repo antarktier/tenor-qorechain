@@ -1,0 +1,25 @@
+{
+  "network": "diana",
+  "chainId": 9800,
+  "rpc": "https://evm-testnet.qore.host",
+  "explorer": "https://explore.qore.network",
+  "tokens": [
+    {
+      "address": "0x591dA3F4152F6492F1d93dA04e79fF32680c07f0",
+      "symbol": "tWETH",
+      "decimals": 18,
+      "txHash": "0xfcc72a0e71ab3dcc730ba32bf5c9d6c9d046ab80da9c90f8a510152133a51f3b"
+    },
+    {
+      "address": "0xde4d651CD8E1B7CA57Acb38563B70ac02015B97a",
+      "symbol": "tUSDC",
+      "decimals": 6,
+      "txHash": "0x8eb95e60dbe33dc82a25e467b2f72cb09c382302a84f1b5a9ca4f358d3e83ff1"
+    }
+  ],
+  "series": [],
+  "tenor": "0x98B90284751Eb801fa8bb2D5599BaD2fa287fB79",
+  "deployBlock": 10731329,
+  "owner": "0x109DCC9A1020A4e7a33445A3814756D0390a3cf6",
+  "tenorTx": "0x531ea3831718347ddb02f5d12c72c43a9f43f3708b80ac4d5678d0c6555735a5"
+}

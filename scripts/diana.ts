@@ -181,18 +181,22 @@ async function status(accounts: Record<Role, Identity>) {
       fetchEvmWindow({ rest, address: who.bech32 }),
     ]);
     console.log(
-      JSON.stringify({
-        role: who.role,
-        qor: who.bech32,
-        evm: who.address,
-        balanceQor: formatUnits(uqor, 6),
-        pq: { registered: pq.registered, possessionProven: pq.possessionProven },
-        window: {
-          live: window.live,
-          remainingTxs: window.remainingTxs,
-          remainingBlocks: window.remainingBlocks,
+      JSON.stringify(
+        {
+          role: who.role,
+          qor: who.bech32,
+          evm: who.address,
+          balanceQor: formatUnits(uqor, 6),
+          pq: { registered: pq.registered, possessionProven: pq.possessionProven },
+          window: {
+            live: window.live,
+            remainingTxs: window.remainingTxs,
+            remainingBlocks: window.remainingBlocks,
+            remainingValue: window.remainingValue,
+          },
         },
-      }),
+        (_, v: unknown) => (typeof v === "bigint" ? v.toString() : v),
+      ),
     );
   }
 }
@@ -285,7 +289,9 @@ async function windows(accounts: Record<Role, Identity>, creation: boolean) {
       sender: who.bech32,
       blocks: BigInt(process.env.DIANA_WINDOW_BLOCKS ?? "3000"),
       maxTxs,
-      maxValue: 1_000_000n,
+      maxValue: BigInt(
+        process.env.DIANA_WINDOW_MAX_UQOR ?? (who.role === "deployer" ? "1200000" : "450000"),
+      ),
       allowedTargets: creation ? [] : contracts,
     });
     await sendNative(who, registry.encodeAsAny(message) as never, true);
@@ -298,7 +304,15 @@ async function sendEvm(who: Identity, label: string, args: { to?: Address; data:
     chain,
     transport: http(rpc, { retryCount: 0 }),
   });
-  const hash = await wallet.sendTransaction(args);
+  // Windows cap the up-front gas charge (limit x price), so use a tight limit: estimate + 15%.
+  const estimate = await evm.estimateGas({ account: who.account, ...args });
+  const price = await evm.getGasPrice();
+  const hash = await wallet.sendTransaction({
+    ...args,
+    gas: (estimate * 115n) / 100n,
+    maxFeePerGas: (price * 12n) / 10n,
+    maxPriorityFeePerGas: price / 100n,
+  });
   const receipt = await evm.waitForTransactionReceipt({ hash, timeout: 120_000 });
   assert.equal(receipt.status, "success", `${label} reverted: ${explorer}/tx/${hash}`);
   console.log(`${label}: ${explorer}/tx/${hash} (gas ${receipt.gasUsed})`);
