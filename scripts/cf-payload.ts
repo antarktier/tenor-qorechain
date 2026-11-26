@@ -60,15 +60,16 @@ async function session() {
 
 function uploadSource(jwt: string, parts: string[]) {
   return `async () => {
-  const body = new FormData();
-${parts.join("")}  const { result } = await cloudflare.request({
+  const form = new FormData();
+${parts.join("")}  const response = await fetch(\`https://api.cloudflare.com/client/v4/accounts/\${accountId}/workers/assets/upload?base64=true\`, {
     method: "POST",
-    path: \`/accounts/\${accountId}/workers/assets/upload\`,
-    query: { base64: "true" },
     headers: { Authorization: ${JSON.stringify("Bearer " + jwt)} },
-    body,
+    body: form,
   });
-  return result?.jwt ? { jwt: result.jwt } : {};
+  const { success, result, errors } = await response.json();
+  if (!response.ok || !success)
+    throw new Error("Asset upload failed (" + response.status + "): " + JSON.stringify(errors));
+  return { jwt: result.jwt ?? null, uploaded: [...form.keys()].length };
 }
 `;
 }
@@ -95,7 +96,7 @@ async function upload(file: string) {
       if (needed.has(hash)) {
         assetParts.set(
           hash,
-          `  body.append("${hash}", new Blob(["${base64}"], { type: ${JSON.stringify(type)} }), "${hash}");\n`,
+          `  form.append("${hash}", new Blob(["${base64}"], { type: ${JSON.stringify(type)} }), "${hash}");\n`,
         );
       }
     }
