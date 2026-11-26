@@ -1,5 +1,5 @@
-import { useCallback, useId, useState, type InputHTMLAttributes, type ReactNode } from 'react'
-import { message } from '../state'
+import { useCallback, useId, useState, type InputHTMLAttributes, type ReactNode } from "react";
+import { message } from "../state";
 
 export function Field({
   label,
@@ -7,8 +7,13 @@ export function Field({
   error,
   suffix,
   ...input
-}: { label: string; hint?: ReactNode; error?: string; suffix?: string } & InputHTMLAttributes<HTMLInputElement>) {
-  const id = useId()
+}: {
+  label: string;
+  hint?: ReactNode;
+  error?: string;
+  suffix?: string;
+} & InputHTMLAttributes<HTMLInputElement>) {
+  const id = useId();
   return (
     <div className="field">
       <label htmlFor={id}>{label}</label>
@@ -17,7 +22,10 @@ export function Field({
           id={id}
           className="input-control"
           aria-invalid={error ? true : undefined}
-          aria-describedby={[hint ? `${id}-hint` : '', error ? `${id}-error` : ''].filter(Boolean).join(' ') || undefined}
+          aria-describedby={
+            [hint ? `${id}-hint` : "", error ? `${id}-error` : ""].filter(Boolean).join(" ") ||
+            undefined
+          }
           autoComplete="off"
           spellCheck={false}
           {...input}
@@ -35,7 +43,7 @@ export function Field({
         </p>
       )}
     </div>
-  )
+  );
 }
 
 export function Facts({ items, label }: { items: [ReactNode, ReactNode][]; label?: string }) {
@@ -48,32 +56,34 @@ export function Facts({ items, label }: { items: [ReactNode, ReactNode][]; label
         </div>
       ))}
     </dl>
-  )
+  );
 }
 
 export interface ActionState {
-  busy: boolean
-  status?: string
-  error?: string
-  run: (pending: string, done: string, fn: () => Promise<unknown>) => Promise<boolean>
-  clear: () => void
+  busy: boolean;
+  status?: string;
+  error?: string;
+  run: (pending: string, done: string, fn: () => Promise<unknown>) => Promise<boolean>;
+  clear: () => void;
 }
 
 /** One in-flight action with a visible pending, success or error message (Nielsen #1, #9). */
 export function useAction(): ActionState {
-  const [state, setState] = useState<{ busy: boolean; status?: string; error?: string }>({ busy: false })
+  const [state, setState] = useState<{ busy: boolean; status?: string; error?: string }>({
+    busy: false,
+  });
   const run = useCallback(async (pending: string, done: string, fn: () => Promise<unknown>) => {
-    setState({ busy: true, status: pending })
+    setState({ busy: true, status: pending });
     try {
-      await fn()
-      setState({ busy: false, status: done })
-      return true
+      await fn();
+      setState({ busy: false, status: done });
+      return true;
     } catch (error) {
-      setState({ busy: false, error: message(error) })
-      return false
+      setState({ busy: false, error: message(error) });
+      return false;
     }
-  }, [])
-  return { ...state, run, clear: useCallback(() => setState({ busy: false }), []) }
+  }, []);
+  return { ...state, run, clear: useCallback(() => setState({ busy: false }), []) };
 }
 
 export function ActionStatus({ action }: { action: ActionState }) {
@@ -82,10 +92,10 @@ export function ActionStatus({ action }: { action: ActionState }) {
       <p className="action-status error" role="alert">
         {action.error}
       </p>
-    )
+    );
   return (
     <p className="action-status" role="status">
-      {action.status ?? ''}
+      {action.status ?? ""}
     </p>
-  )
+  );
 }

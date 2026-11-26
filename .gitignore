@@ -15,3 +15,6 @@ app/test-results/
 *.sqlite*
 results/
 .deployments-local/
+
+/deployments/local.json
+/app/dist-e2e/

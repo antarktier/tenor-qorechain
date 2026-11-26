@@ -30,6 +30,8 @@ export enum Op {
   Fill = 7,
   BumpNonce = 8,
   ApproveToken = 9,
+  ProposeOwner = 10,
+  AcceptOwner = 11,
 }
 
 export const FLAG_TAKER_WRITES = 1n;

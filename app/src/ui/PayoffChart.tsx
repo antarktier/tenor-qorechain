@@ -1,57 +1,71 @@
-import { useId, useMemo, useState, type KeyboardEvent, type PointerEvent } from 'react'
-import { breakevens, extremes, portfolioPayoff, spotGrid, type Leg } from '../chain/analytics'
-import { fmtNumber, fmtSigned } from './format'
+import { useId, useMemo, useState, type KeyboardEvent, type PointerEvent } from "react";
+import { breakevens, extremes, portfolioPayoff, spotGrid, type Leg } from "../chain/analytics";
+import { fmtNumber, fmtSigned } from "./format";
 
 /**
  * Profit and loss at expiry against the underlying's price. The x-axis is a scenario the user
  * explores (no oracle is involved); the curve is exact for physical settlement at the strike.
  * Pointer and arrow keys move a readout; the summary below the chart repeats the key numbers.
  */
-export function PayoffChart({ title, legs, unit, spotUnit }: { title: string; legs: Leg[]; unit: string; spotUnit: string }) {
-  const titleId = useId()
-  const grid = useMemo(() => spotGrid(legs), [legs])
-  const values = useMemo(() => grid.map((s) => portfolioPayoff(legs, s)), [grid, legs])
-  const [cursor, setCursor] = useState<number | null>(null)
-  if (!legs.length || grid.length < 2) return null
+export function PayoffChart({
+  title,
+  legs,
+  unit,
+  spotUnit,
+}: {
+  title: string;
+  legs: Leg[];
+  unit: string;
+  spotUnit: string;
+}) {
+  const titleId = useId();
+  const grid = useMemo(() => spotGrid(legs), [legs]);
+  const values = useMemo(() => grid.map((s) => portfolioPayoff(legs, s)), [grid, legs]);
+  const [cursor, setCursor] = useState<number | null>(null);
+  if (!legs.length || grid.length < 2) return null;
 
-  const width = 640
-  const height = 240
-  const left = 76
-  const right = 624
-  const top = 14
-  const bottom = 200
-  const lo = Math.min(0, ...values)
-  const hi = Math.max(0, ...values)
-  const pad = (hi - lo || 1) * 0.08
-  const yMin = lo - pad
-  const yMax = hi + pad
-  const x = (i: number) => left + (i / (grid.length - 1)) * (right - left)
-  const xs = (s: number) => left + ((s - grid[0]) / (grid.at(-1)! - grid[0])) * (right - left)
-  const y = (v: number) => bottom - ((v - yMin) / (yMax - yMin)) * (bottom - top)
-  const path = values.map((v, i) => `${i ? 'L' : 'M'}${x(i).toFixed(1)},${y(v).toFixed(1)}`).join(' ')
-  const zeroY = y(0)
-  const profit = `${path} L${right},${zeroY} L${left},${zeroY} Z`
-  const strikes = [...new Set(legs.map((l) => l.strike))]
-  const bes = breakevens(legs, grid)
-  const { max, min } = extremes(legs)
-  const ticks = [yMin + pad, 0, yMax - pad].filter((v, i, a) => a.indexOf(v) === i)
-  const xTicks = [0, Math.floor((grid.length - 1) / 2), grid.length - 1]
-  const active = cursor ?? null
+  const width = 640;
+  const height = 240;
+  const left = 76;
+  const right = 624;
+  const top = 14;
+  const bottom = 200;
+  const lo = Math.min(0, ...values);
+  const hi = Math.max(0, ...values);
+  const pad = (hi - lo || 1) * 0.08;
+  const yMin = lo - pad;
+  const yMax = hi + pad;
+  const x = (i: number) => left + (i / (grid.length - 1)) * (right - left);
+  const xs = (s: number) => left + ((s - grid[0]) / (grid.at(-1)! - grid[0])) * (right - left);
+  const y = (v: number) => bottom - ((v - yMin) / (yMax - yMin)) * (bottom - top);
+  const path = values
+    .map((v, i) => `${i ? "L" : "M"}${x(i).toFixed(1)},${y(v).toFixed(1)}`)
+    .join(" ");
+  const zeroY = y(0);
+  const profit = `${path} L${right},${zeroY} L${left},${zeroY} Z`;
+  const strikes = [...new Set(legs.map((l) => l.strike))];
+  const bes = breakevens(legs);
+  const { max, min } = extremes(legs);
+  const ticks = [yMin + pad, 0, yMax - pad].filter((v, i, a) => a.indexOf(v) === i);
+  const xTicks = [0, Math.floor((grid.length - 1) / 2), grid.length - 1];
+  const active = cursor ?? null;
 
   const move = (e: PointerEvent<SVGSVGElement>) => {
-    const box = e.currentTarget.getBoundingClientRect()
-    const px = ((e.clientX - box.left) / box.width) * width
-    const i = Math.round(((px - left) / (right - left)) * (grid.length - 1))
-    setCursor(Math.max(0, Math.min(grid.length - 1, i)))
-  }
+    const box = e.currentTarget.getBoundingClientRect();
+    const px = ((e.clientX - box.left) / box.width) * width;
+    const i = Math.round(((px - left) / (right - left)) * (grid.length - 1));
+    setCursor(Math.max(0, Math.min(grid.length - 1, i)));
+  };
   const key = (e: KeyboardEvent<SVGSVGElement>) => {
-    const step = e.shiftKey ? 10 : 1
-    if (e.key === 'ArrowRight') setCursor((c) => Math.min(grid.length - 1, (c ?? Math.floor(grid.length / 2)) + step))
-    else if (e.key === 'ArrowLeft') setCursor((c) => Math.max(0, (c ?? Math.floor(grid.length / 2)) - step))
-    else if (e.key === 'Escape') setCursor(null)
-    else return
-    e.preventDefault()
-  }
+    const step = e.shiftKey ? 10 : 1;
+    if (e.key === "ArrowRight")
+      setCursor((c) => Math.min(grid.length - 1, (c ?? Math.floor(grid.length / 2)) + step));
+    else if (e.key === "ArrowLeft")
+      setCursor((c) => Math.max(0, (c ?? Math.floor(grid.length / 2)) - step));
+    else if (e.key === "Escape") setCursor(null);
+    else return;
+    e.preventDefault();
+  };
 
   return (
     <section className="section-group" aria-labelledby={titleId}>
@@ -64,8 +78,9 @@ export function PayoffChart({ title, legs, unit, spotUnit }: { title: string; le
             <span className="muted">Point or use arrow keys to read a price</span>
           ) : (
             <span>
-              At {fmtNumber(grid[active], 2)} {spotUnit}:{' '}
-              <b className={values[active] >= 0 ? 'gain' : 'loss'}>{fmtSigned(values[active])}</b> {unit}
+              At {fmtNumber(grid[active], 2)} {spotUnit}:{" "}
+              <b className={values[active] >= 0 ? "gain" : "loss"}>{fmtSigned(values[active])}</b>{" "}
+              {unit}
             </span>
           )}
         </div>
@@ -89,7 +104,13 @@ export function PayoffChart({ title, legs, unit, spotUnit }: { title: string; le
           </clipPath>
           {ticks.map((v) => (
             <g key={v}>
-              <line x1={left} x2={right} y1={y(v)} y2={y(v)} className={v === 0 ? 'chart-zero' : 'chart-grid'} />
+              <line
+                x1={left}
+                x2={right}
+                y1={y(v)}
+                y2={y(v)}
+                className={v === 0 ? "chart-zero" : "chart-grid"}
+              />
               <text x={left - 8} y={y(v) + 4} textAnchor="end" className="chart-tick">
                 {fmtSigned(v, 1)}
               </text>
@@ -105,16 +126,24 @@ export function PayoffChart({ title, legs, unit, spotUnit }: { title: string; le
               </text>
             </g>
           ))}
-          <path d={path} fill="none" stroke="var(--accent)" strokeWidth="2.25" strokeLinejoin="round" />
-          {bes.map((b) => (
-            <circle key={b} cx={xs(b)} cy={zeroY} r="4" className="chart-breakeven" />
-          ))}
+          <path
+            d={path}
+            fill="none"
+            stroke="var(--accent)"
+            strokeWidth="2.25"
+            strokeLinejoin="round"
+          />
+          {bes
+            .filter((b) => b >= grid[0] && b <= grid.at(-1)!)
+            .map((b) => (
+              <circle key={b} cx={xs(b)} cy={zeroY} r="4" className="chart-breakeven" />
+            ))}
           {xTicks.map((i) => (
             <text
               key={i}
               x={x(i)}
               y={height - 14}
-              textAnchor={i === 0 ? 'start' : i === grid.length - 1 ? 'end' : 'middle'}
+              textAnchor={i === 0 ? "start" : i === grid.length - 1 ? "end" : "middle"}
               className="chart-tick"
             >
               {fmtNumber(grid[i], 2)}
@@ -134,17 +163,21 @@ export function PayoffChart({ title, legs, unit, spotUnit }: { title: string; le
       <dl className="facts">
         <div>
           <dt>Breakeven</dt>
-          <dd>{bes.length ? bes.map((b) => `${fmtNumber(b, 2)} ${spotUnit}`).join(', ') : 'None in range'}</dd>
+          <dd>
+            {bes.length
+              ? bes.map((b) => `${fmtNumber(b, 2)} ${spotUnit}`).join(", ")
+              : "None in range"}
+          </dd>
         </div>
         <div>
           <dt>Maximum gain</dt>
-          <dd>{Number.isFinite(max) ? `${fmtSigned(max)} ${unit}` : 'Unlimited'}</dd>
+          <dd>{Number.isFinite(max) ? `${fmtSigned(max)} ${unit}` : "Unlimited"}</dd>
         </div>
         <div>
           <dt>Maximum loss</dt>
-          <dd>{Number.isFinite(min) ? `${fmtSigned(min)} ${unit}` : 'Unlimited'}</dd>
+          <dd>{Number.isFinite(min) ? `${fmtSigned(min)} ${unit}` : "Unlimited"}</dd>
         </div>
       </dl>
     </section>
-  )
+  );
 }

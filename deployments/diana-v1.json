@@ -1,0 +1,91 @@
+{
+  "network": "diana",
+  "chainId": 9800,
+  "rpc": "https://evm-testnet.qore.host",
+  "explorer": "https://explore.qore.network",
+  "tokens": [
+    {
+      "address": "0x591dA3F4152F6492F1d93dA04e79fF32680c07f0",
+      "symbol": "tWETH",
+      "decimals": 18,
+      "txHash": "0xfcc72a0e71ab3dcc730ba32bf5c9d6c9d046ab80da9c90f8a510152133a51f3b"
+    },
+    {
+      "address": "0xde4d651CD8E1B7CA57Acb38563B70ac02015B97a",
+      "symbol": "tUSDC",
+      "decimals": 6,
+      "txHash": "0x8eb95e60dbe33dc82a25e467b2f72cb09c382302a84f1b5a9ca4f358d3e83ff1"
+    }
+  ],
+  "series": [
+    {
+      "id": "0x06ba9b6e45b792d4fa24d02c91a0bd005826fe1fab18a57ab7f32abf58ebfa02",
+      "label": "tWETH 14d 1800 C",
+      "txHash": "0xd14f8a6d034f76a87ea6b456819a8d7218e5af7d06c1111162777de1c099e63c"
+    },
+    {
+      "id": "0xef363b4cb132e249671b4cd946bf50b277fc6709a2b76b18c47dfb5c6f17ab26",
+      "label": "tWETH 14d 1800 P",
+      "txHash": "0x96c9e9a24e3d93e5b2a7a0265b47666ec8e80eca772622512e8538a03dc3dc78"
+    },
+    {
+      "id": "0x88b809588e8a9062e2b180bd264ed0ee03ff04ed7e0abe8df59550dad5ff9a64",
+      "label": "tWETH 14d 2000 C",
+      "txHash": "0x9abe120d0d4f7af83de8f8dd007248758babf0a280ad1f8a5291c7189a2bee3c"
+    },
+    {
+      "id": "0xd417c0af2e16f528ad446f155e7ffcb1a14a65b876c41cb47d6ac012182ecc58",
+      "label": "tWETH 14d 2000 P",
+      "txHash": "0x8475d9103131d40cf0c4c36a59f8ebdef798f0a77265c7c4a6326463f08e92c6"
+    },
+    {
+      "id": "0x4c7b6158f99dc1ff94e2cb8448a2ed4b5bb8241398c7a015ed48ae0e100a0f35",
+      "label": "tWETH 14d 2200 C",
+      "txHash": "0x5ee26730d974547eab71bbeb6ca76b1c216197d25c171900fd9dd59cd90fb4f2"
+    },
+    {
+      "id": "0xda0616617f3899028be5dfae877894688f6e8b03e3cbdd30343e5e50fd432db3",
+      "label": "tWETH 14d 2200 P",
+      "txHash": "0x8182d6aca23f1efcfcb47ee4a1291047e6063ea2052d8bf8f433ae12e8e057e6"
+    },
+    {
+      "id": "0x90d05f65bef8868a1ab2cb7c613f7fd4a5d638f1e68b7acd6862771f4f2b4f95",
+      "label": "tWETH 28d 1800 C",
+      "txHash": "0xa758833b9be0ea8cb7fdb50ee93d7bbe4ad8654aa2ecc8e15b519c64d10866e0"
+    },
+    {
+      "id": "0x7d1eed4578ba84a73ef4bdfc36b2d939b80cd20bf5de6167dd7caac6d7fe3321",
+      "label": "tWETH 28d 1800 P",
+      "txHash": "0x554daf011316a958498106932638605b76a8749d7e6a8341a3e310d53c861985"
+    },
+    {
+      "id": "0xeb1e4319ff4d4d91b8f9da0b74e5ca8551e6c5d112d02cba3b59897fe1f8e660",
+      "label": "tWETH 28d 2000 C",
+      "txHash": "0xab2888431081b65e79e560903b10dc8f0974780522330447e6715b70338f4de5"
+    },
+    {
+      "id": "0xc94c7d7afe2b322d9be52c6ebb6aab9a3b285fb90283395e57eee2f947443434",
+      "label": "tWETH 28d 2000 P",
+      "txHash": "0x0528da0684fc52d5e201a85e52bfa26037ceb9ff49a2c334b8b1b93a815fff15"
+    },
+    {
+      "id": "0xef84b23a444882fd05456dfbf3e80b71bb14efae6911f5fb19358e30a46ed348",
+      "label": "tWETH 28d 2200 C",
+      "txHash": "0xfeb4799ecc1029f88c5fcdd92c7ec06eab45aae0fc97657a4bb1451829e1b2a9"
+    },
+    {
+      "id": "0x4c24a9b4cf22959f53419fc5a02c560017743ab2777428d009fb9fbd8eec71ad",
+      "label": "tWETH 28d 2200 P",
+      "txHash": "0x4574ca9a71121279e5c2504363ea48a654e3f681d9e88c4f976371fb83d0e502"
+    },
+    {
+      "id": "0x99854b7db2bb2d1ba54595876c9c79ceb0a9f64956b72bdc6cfdfbfd1cd7e064",
+      "label": "tWETH 30m 2000 C (lifecycle)",
+      "txHash": "0x128a5bfbdcdb7b0334929f5e78b1f96d4077cddf6624bead7b4a8b392f13c896"
+    }
+  ],
+  "tenor": "0x98B90284751Eb801fa8bb2D5599BaD2fa287fB79",
+  "deployBlock": 10731329,
+  "owner": "0x109DCC9A1020A4e7a33445A3814756D0390a3cf6",
+  "tenorTx": "0x531ea3831718347ddb02f5d12c72c43a9f43f3708b80ac4d5678d0c6555735a5"
+}

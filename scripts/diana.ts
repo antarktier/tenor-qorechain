@@ -71,7 +71,6 @@ import { artifact, tokenAbi } from "./local-chain";
 const rest = process.env.DIANA_REST_URL ?? "https://api-testnet.qore.host";
 const rpc = process.env.DIANA_RPC_URL ?? "https://evm-testnet.qore.host";
 const explorer = "https://explore.qore.network";
-const api = process.env.TENOR_API_URL ?? "https://tenor-api.antarktier.com";
 const chain = defineChain({
   id: Number(EVM_CHAIN_ID),
   name: "QoreChain Diana",
@@ -225,13 +224,14 @@ async function register(accounts: Record<Role, Identity>) {
   }
 }
 
-async function fund(accounts: Record<Role, Identity>) {
+async function fund(accounts: Record<Role, Identity>, upgradeOnly: boolean) {
   assert(existsSync(fundingPath), `Funding account file ${fundingPath} not found`);
   const source = identity("funder", read<Record<string, string>>(fundingPath).deployer);
   await requireRegistered(source);
   const plan: { who: Identity; amount: bigint }[] = [];
-  for (const who of Object.values(accounts)) {
-    const missing = targets[who.role as Role] - (await nativeBalance(who));
+  for (const who of upgradeOnly ? [accounts.deployer] : Object.values(accounts)) {
+    const target = upgradeOnly ? await upgradeCost(who, deployment()) : targets[who.role as Role];
+    const missing = target - (await nativeBalance(who));
     if (missing > 0n) plan.push({ who, amount: missing });
   }
   const total = plan.reduce((s, p) => s + p.amount, 0n);
@@ -240,7 +240,7 @@ async function fund(accounts: Record<Role, Identity>) {
     `Plan needs ${formatUnits(total, 6)} QOR, above the ${formatUnits(FUNDING_CAP_UQOR, 6)} QOR cap`,
   );
   assert(
-    (await nativeBalance(source)) >= total + nativeCost() * BigInt(plan.length),
+    (await nativeBalance(source)) >= 1_000_000n + total + nativeCost() * BigInt(plan.length),
     "Funding account balance too low",
   );
   for (const { who, amount } of plan) {
@@ -267,6 +267,7 @@ interface Deployment {
   owner?: Address;
   tokens: { address: Address; symbol: string; decimals: number; txHash: Hex }[];
   tenorTx?: Hex;
+  version?: number;
   series: { id: Hex; label: string; txHash: Hex }[];
 }
 function deployment(): Deployment {
@@ -274,14 +275,14 @@ function deployment(): Deployment {
   return { network: "diana", chainId: chain.id, rpc, explorer, tokens: [], series: [] };
 }
 
-async function windows(accounts: Record<Role, Identity>, creation: boolean) {
+async function windows(accounts: Record<Role, Identity>, creation: boolean, deployerOnly = false) {
   const d = deployment();
   const contracts = [d.tenor, ...d.tokens.map((t) => t.address)]
     .filter((a): a is Address => !!a)
     .map(getAddress);
   if (!creation)
     assert(d.tenor, "Deploy first (bun run diana:windows --deploy, then diana:deploy)");
-  const selected = creation ? [accounts.deployer] : Object.values(accounts);
+  const selected = creation || deployerOnly ? [accounts.deployer] : Object.values(accounts);
   for (const who of selected) {
     await requireRegistered(who);
     const maxTxs = BigInt(creation ? 4 : who.role === "deployer" ? 16 : 12);
@@ -298,18 +299,25 @@ async function windows(accounts: Record<Role, Identity>, creation: boolean) {
   }
 }
 
-async function sendEvm(who: Identity, label: string, args: { to?: Address; data: Hex }) {
+async function sendEvm(
+  who: Identity,
+  label: string,
+  args: { to?: Address; data: Hex },
+  quoted?: { gas: bigint; price: bigint },
+) {
   const wallet = createWalletClient({
     account: who.account,
     chain,
     transport: http(rpc, { retryCount: 0 }),
   });
   // Windows cap the up-front gas charge (limit x price), so use a tight limit: estimate + 15%.
-  const estimate = await evm.estimateGas({ account: who.account, ...args });
-  const price = await evm.getGasPrice();
+  const price = quoted?.price ?? (await evm.getGasPrice());
+  const gas =
+    quoted?.gas ??
+    ((await evm.estimateGas({ account: who.account, gasPrice: price, ...args })) * 115n) / 100n;
   const hash = await wallet.sendTransaction({
     ...args,
-    gas: (estimate * 115n) / 100n,
+    gas,
     maxFeePerGas: (price * 12n) / 10n,
     maxPriorityFeePerGas: price / 100n,
   });
@@ -317,6 +325,68 @@ async function sendEvm(who: Identity, label: string, args: { to?: Address; data:
   assert.equal(receipt.status, "success", `${label} reverted: ${explorer}/tx/${hash}`);
   console.log(`${label}: ${explorer}/tx/${hash} (gas ${receipt.gasUsed})`);
   return receipt;
+}
+
+function upgradeData(who: Identity, d: Deployment) {
+  return encodeDeployData({
+    abi: tenorAbi,
+    bytecode: artifact("Tenor").bytecode.object,
+    args: [who.address, d.tokens.map((t) => t.address)],
+  });
+}
+
+async function upgradeCost(who: Identity, d: Deployment) {
+  return (await upgradeQuote(who, d)).gasUqor + nativeCost();
+}
+
+async function upgradeQuote(who: Identity, d: Deployment) {
+  const data = upgradeData(who, d);
+  const price = await evm.getGasPrice();
+  const estimated = await evm.estimateGas({ gasPrice: 0n, data });
+  const gas = (estimated * 115n) / 100n;
+  const gasUqor = (gas * ((price * 12n) / 10n) + 999_999_999_999n) / 1_000_000_000_000n;
+  return { price, gas, gasUqor };
+}
+
+async function upgrade(accounts: Record<Role, Identity>, quote: boolean) {
+  const d = deployment();
+  const who = accounts.deployer;
+  assert(
+    d.tenor && d.tokens.length === 2 && d.version !== 2,
+    "Expected an existing version 1 deployment",
+  );
+  const data = upgradeData(who, d);
+  const fees = await upgradeQuote(who, d);
+  const activeWindow = await fetchEvmWindow({ rest, address: who.bech32 });
+  const reuse =
+    activeWindow.live &&
+    BigInt(activeWindow.remainingValue) >= fees.gasUqor &&
+    activeWindow.allowedTargets.length === 0;
+  const required = fees.gasUqor + (reuse ? 0n : nativeCost());
+  const balance = await nativeBalance(who);
+  console.log(
+    JSON.stringify({
+      native: who.bech32,
+      evm: who.address,
+      balanceQor: formatUnits(balance, 6),
+      requiredQor: formatUnits(required, 6),
+      shortfallQor: formatUnits(required > balance ? required - balance : 0n, 6),
+    }),
+  );
+  if (quote) return;
+  assert(balance >= required, "Insufficient Tenor deployer balance");
+  if (!reuse) await windows(accounts, true);
+  const result = await sendEvm(who, "deploy Tenor v2", { data }, fees);
+  save("deployments/diana-v1.json", d);
+  save(deploymentPath, {
+    ...d,
+    tenor: getAddress(result.contractAddress!),
+    owner: who.address,
+    deployBlock: Number(result.blockNumber),
+    tenorTx: result.transactionHash,
+    version: 2,
+    series: [],
+  });
 }
 
 async function deploy(accounts: Record<Role, Identity>) {
@@ -353,12 +423,125 @@ async function deploy(accounts: Record<Role, Identity>) {
       }),
     });
     d.tenor = getAddress(r.contractAddress!);
+    d.version = 2;
     d.deployBlock = Number(r.blockNumber);
     d.owner = who.address;
     d.tenorTx = r.transactionHash;
     save(deploymentPath, d);
   }
   console.log(`Tenor: ${explorer}/address/${d.tenor}`);
+}
+
+async function seed(accounts: Record<Role, Identity>) {
+  const d = deployment();
+  const tenor = d.tenor;
+  const [underlying, strikeAsset] = d.tokens.map((token) => token.address);
+  assert(tenor && underlying && strikeAsset, "Deploy Tenor first");
+  if (d.series.length > 0) return;
+  const expiry = (await evm.getBlock()).timestamp + 28n * 86400n;
+  await windows(accounts, false, true);
+  for (const optionType of [OptionType.Call, OptionType.Put]) {
+    const params: SeriesParams = {
+      underlying,
+      strikeAsset,
+      strikePrice: 2_000_000_000n,
+      contractSize: 10n ** 18n,
+      expiry,
+      optionType,
+      exerciseStyle: ExerciseStyle.American,
+    };
+    const tx = await sendEvm(accounts.deployer, "create benchmark series", {
+      to: tenor,
+      data: encodeFunctionData({ abi: tenorAbi, functionName: "createSeries", args: [params] }),
+    });
+    d.series.push({
+      id: seriesId(params),
+      txHash: tx.transactionHash,
+      label: optionType === OptionType.Call ? "tWETH 2000 call" : "tWETH 2000 put",
+    });
+    save(deploymentPath, d);
+  }
+}
+
+async function publishBenchmarkAsk(accounts: Record<Role, Identity>) {
+  const d = deployment();
+  const tenor = d.tenor;
+  const [underlying, premiumToken] = d.tokens.map((t) => t.address);
+  const series = d.series.find((s) => s.label === "tWETH 2000 call");
+  assert(
+    tenor && d.version === 2 && series && underlying && premiumToken,
+    "Seed the v2 series first",
+  );
+  const who = accounts.deployer;
+  const balance = await nativeBalance(who);
+  assert(balance >= 100_000n, "Benchmark order requires 0.1 QOR available");
+  const window = await fetchEvmWindow({ rest, address: who.bech32 });
+  assert(window.live && Number(window.remainingTxs) >= 4, "Open a scoped EVM window first");
+  const token = artifact("TenorDemoToken");
+  const amount = 10n ** 18n;
+  const free = await evm.readContract({
+    address: tenor,
+    abi: tenorAbi,
+    functionName: "balanceOfToken",
+    args: [who.address, underlying],
+  });
+  if (free < amount) {
+    const balanceOf = (await evm.readContract({
+      address: underlying,
+      abi: token.abi as never,
+      functionName: "balanceOf",
+      args: [who.address],
+    } as never)) as bigint;
+    if (balanceOf < amount)
+      await sendEvm(who, "claim benchmark collateral", {
+        to: underlying,
+        data: encodeFunctionData({ abi: token.abi as never, functionName: "faucet" } as never),
+      });
+    await sendEvm(who, "approve benchmark collateral", {
+      to: underlying,
+      data: encodeFunctionData({
+        abi: token.abi as never,
+        functionName: "approve",
+        args: [tenor, amount],
+      } as never),
+    });
+    await sendEvm(who, "deposit benchmark collateral", {
+      to: tenor,
+      data: encodeFunctionData({
+        abi: tenorAbi,
+        functionName: "deposit",
+        args: [underlying, amount, who.address],
+      }),
+    });
+  }
+  const params = await evm.readContract({
+    address: tenor,
+    abi: tenorAbi,
+    functionName: "seriesParams",
+    args: [series.id],
+  });
+  const order: Order = {
+    maker: who.address,
+    verifyingContract: tenor,
+    chainId: EVM_CHAIN_ID,
+    seriesId: series.id,
+    isBuy: false,
+    writeOnFill: true,
+    quantity: 1n,
+    premiumPerOption: 50_000_000n,
+    premiumToken,
+    nonce: nonce(),
+    deadline: params.expiry,
+  };
+  const signature = signOrder(order, who.pqc.secretKey);
+  await sendEvm(who, "publish benchmark primary ask", {
+    to: tenor,
+    data: encodeFunctionData({
+      abi: tenorAbi,
+      functionName: "postOrder",
+      args: [order, signature],
+    }),
+  });
 }
 
 const nonce = () => BigInt("0x" + randomBytes(8).toString("hex"));
@@ -506,18 +689,8 @@ async function lifecycle(accounts: Record<Role, Identity>, phase: string) {
     };
     const makerSig = signOrder(order, writer.pqc.secretKey);
     assert(verifyPayload(encodeOrder(order), makerSig, writer.pqc.publicKey));
-    const wire = Object.fromEntries(
-      Object.entries(order).map(([k, v]) => [k, typeof v === "bigint" ? v.toString() : v]),
-    );
-    const posted = await fetch(`${api}/orders`, {
-      method: "POST",
-      headers: { "content-type": "application/json" },
-      body: JSON.stringify({ order: wire, signature: makerSig }),
-    })
-      .then(async (r) => ({ status: r.status, body: await r.text() }))
-      .catch((e: unknown) => ({ status: 0, body: String(e) }));
-    console.log(`order book POST ${posted.status} ${posted.body.slice(0, 120)}`);
-    log.order = { hash: orderHash(order), apiStatus: posted.status };
+    if (d.version === 2) await call(writer, "publish primary ask", "postOrder", [order, makerSig]);
+    log.order = { hash: orderHash(order) };
     save(lifecyclePath, log);
 
     const fill = auth(holder, tenor, deadline, {
@@ -641,7 +814,16 @@ async function lifecycle(accounts: Record<Role, Identity>, phase: string) {
 
 async function main() {
   const [command, ...flags] = process.argv.slice(2).filter((a) => a !== "--");
-  const commands = ["accounts", "status", "register", "fund", "windows", "deploy", "lifecycle"];
+  const commands = [
+    "accounts",
+    "status",
+    "register",
+    "fund",
+    "windows",
+    "deploy",
+    "seed",
+    "lifecycle",
+  ];
   assert(commands.includes(command), `Choose: ${commands.join(", ")}`);
   mkdirSync("keys", { recursive: true, mode: 0o700 });
   mkdirSync("deployments", { recursive: true });
@@ -665,9 +847,14 @@ async function main() {
   try {
     if (command === "status") return await status(accounts);
     if (command === "register") return await register(accounts);
-    if (command === "fund") return await fund(accounts);
+    if (command === "fund") return await fund(accounts, flags.includes("--upgrade"));
     if (command === "windows") return await windows(accounts, flags.includes("--deploy"));
-    if (command === "deploy") return await deploy(accounts);
+    if (command === "deploy")
+      return flags.includes("--upgrade")
+        ? await upgrade(accounts, flags.includes("--quote"))
+        : await deploy(accounts);
+    if (command === "seed")
+      return flags.includes("--ask") ? await publishBenchmarkAsk(accounts) : await seed(accounts);
     const phase = flags.find((f) => f.startsWith("--phase="))?.slice(8) ?? "open";
     await lifecycle(accounts, phase);
   } finally {
@@ -676,6 +863,6 @@ async function main() {
 }
 
 main().catch((error: unknown) => {
-  console.error(error instanceof Error ? error.message : "Diana command failed");
+  console.error(error instanceof Error ? error.message.split("\n")[0] : "Diana command failed");
   process.exitCode = 1;
 });

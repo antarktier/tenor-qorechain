@@ -9,7 +9,7 @@
   --loss: #a43b2f;
 }
 @media (prefers-color-scheme: dark) {
-  :root:not([data-theme='light']) {
+  :root:not([data-theme="light"]) {
     --accent: #d9a3cb;
     --accent-hover: #e6bcdb;
     --accent-soft: #33212d;

@@ -82,7 +82,7 @@ h1[data-page-title] {
   font-size: var(--fs-sm);
   pointer-events: none;
 }
-.input-control[aria-invalid='true'] {
+.input-control[aria-invalid="true"] {
   border-color: var(--danger);
 }
 .field-hint {

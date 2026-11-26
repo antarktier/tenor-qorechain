@@ -5,7 +5,7 @@
   "license": "Apache-2.0",
   "workspaces": [
     "packages/*",
-    "service"
+    "app"
   ],
   "type": "module",
   "scripts": {
@@ -15,8 +15,6 @@
     "lint": "vp lint",
     "fmt": "vp fmt",
     "abi": "forge build --no-lint && bun scripts/export-abi.ts",
-    "build:service": "bun build service/src/worker.ts --target browser --format esm --outfile service/dist/worker.js",
-    "service:dev": "bun service/src/local.ts",
     "devnet": "bun scripts/devnet.ts",
     "diana:accounts": "bun scripts/diana.ts accounts",
     "diana:status": "bun scripts/diana.ts status",
@@ -25,7 +23,9 @@
     "diana:windows": "bun scripts/diana.ts windows",
     "diana:deploy": "bun scripts/diana.ts deploy",
     "diana:lifecycle": "bun scripts/diana.ts lifecycle",
-    "audit:bundle": "bun scripts/audit-bundle.ts"
+    "build": "bun run --cwd app build",
+    "test:e2e": "bun run --cwd app test:e2e",
+    "snapshot": "bun scripts/snapshot.ts"
   },
   "dependencies": {
     "@qorechain/qoresign": "0.2.0",

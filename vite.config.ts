@@ -5,6 +5,8 @@ export default defineConfig({
   fmt: {
     ignorePatterns: [
       "**/dist/**",
+      "**/test-results/**",
+      "**/playwright-report/**",
       "**/fixtures/**",
       "contracts/**",
       "keys/**",
@@ -13,19 +15,19 @@ export default defineConfig({
   },
   lint: {
     options: { typeAware: true, typeCheck: true },
-    ignorePatterns: ["**/fixtures/**", "keys/**", "**/dist/**", "packages/core/src/abi.ts"],
+    ignorePatterns: [
+      "**/fixtures/**",
+      "keys/**",
+      "**/dist/**",
+      "**/test-results/**",
+      "**/playwright-report/**",
+      "packages/core/src/abi.ts",
+    ],
   },
   test: {
     projects: [
       ...(existsSync("./app/vite.config.ts") ? ["./app/vite.config.ts"] : []),
       { test: { name: "core", include: ["packages/core/test/**/*.test.ts"] } },
-      {
-        test: {
-          name: "service",
-          include: ["service/test/**/*.test.ts", "scripts/**/*.test.ts"],
-          testTimeout: 120_000,
-        },
-      },
     ],
   },
 });
