@@ -48,6 +48,12 @@ Browser tests use an isolated Anvil chain and a test-only PQC precompile. The pr
 - [Formal properties](docs/formal-spec.md)
 - [Deployment](docs/deployment.md)
 - [Design](DESIGN.md)
-- [Stage 1 audit and remediation](docs/audits/stage1-remediation.md)
+
+## QCAI audit
+
+**Stage 1: 72/100 → Stage 2: 82/100, MEDIUM risk.**
+
+- [Stage 1 report](docs/audits/tenor-qcai-stage1.pdf) and [remediation](docs/audits/stage1-remediation.md)
+- [Stage 2 report](docs/audits/tenor-qcai-stage2.pdf) and [response](docs/audits/stage2-response.md)
 
 Apache-2.0.

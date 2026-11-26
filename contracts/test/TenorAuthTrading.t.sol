@@ -156,6 +156,11 @@ contract TenorAuthTradingTest is TenorTestBase {
         tenor.transferOwnership(proposal, forged);
         tenor.transferOwnership(proposal, signAuth(proposal));
         assertTrue(tenor.owner() == admin, "pending");
+        Authorization memory nonNominee = auth(Op.AcceptOwner, mallory, 0, address(0), 0, 0, admin);
+        bytes memory nonNomineeSig = signAuth(nonNominee);
+        vm.expectRevert(TenorBase.NotOwner.selector);
+        tenor.acceptOwnership(nonNominee, nonNomineeSig);
+
         Authorization memory acceptance = auth(Op.AcceptOwner, alice, 0, address(0), 0, 0, admin);
         bytes memory wrongKey = signMessage(mallory, PqcAuth.authMessage(acceptance));
         vm.expectRevert(abi.encodeWithSelector(PqcAuth.InvalidPqcSignature.selector, alice));
@@ -177,6 +182,29 @@ contract TenorAuthTradingTest is TenorTestBase {
         vm.prank(bob);
         tenor.fillOrder(o, makerSig, a, takerSig);
         assertEq(tenor.longOf(callId, bob), 1, "holder");
+    }
+
+    function test_publicOrderCanBeFilledByAnIndependentTaker() public {
+        fund(alice, weth, 1e18);
+        fund(bob, usdc, 100e6);
+        fund(mallory, usdc, 100e6);
+        Order memory o = _order(alice, false, true, 1, 100e6);
+        bytes memory makerSig = signOrder(o);
+        Authorization memory first = _fillAuth(mallory, o, 1, mallory, 0);
+        Authorization memory second = _fillAuth(bob, o, 1, bob, 0);
+        bytes memory firstSig = signAuth(first);
+        bytes memory secondSig = signAuth(second);
+
+        vm.prank(mallory);
+        tenor.fillOrder(o, makerSig, first, firstSig);
+        vm.expectRevert(abi.encodeWithSelector(TradingEngine.OrderOverfilled.selector, PqcAuth.orderHash(o), 0));
+        vm.prank(bob);
+        tenor.fillOrder(o, makerSig, second, secondSig);
+
+        assertEq(tenor.longOf(callId, mallory), 1, "first taker received the long");
+        assertEq(tenor.balanceOfToken(alice, address(usdc)), 100e6, "maker received the signed premium");
+        assertEq(tenor.balanceOfToken(bob, address(usdc)), 100e6, "later taker kept the premium");
+        assertTrue(!tenor.nonceUsed(bob, second.nonce), "reverted fill did not consume the nonce");
     }
 
     function test_transferOptionalReturnAndFalseRollback() public {

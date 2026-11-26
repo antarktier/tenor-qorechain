@@ -26,4 +26,4 @@ The gitignored `out/cf/` directory holds the deployment payloads and short-lived
 
 Diana v2 deployment and benchmark series are recorded in the release manifest. The [primary ask transaction](https://explore.qore.network/tx/0x58d34296c0e0c795e2dbe2a0a3e33126dd10b79eb99504624ef9494b43e625be) records a real ML-DSA-87-verified order against the v2 call series.
 
-Foundry passed 43 tests, including 512 cases per fuzz test and 4,096 stateful handler calls. Vite+ passed 27 unit tests and the formatting, lint and type checks. Playwright passed the desktop and mobile lifecycle tests. Axe reported zero serious or critical violations in those workflows and in the production-preview chain, trade and records pages at both widths.
+Foundry passed 44 tests, including 512 cases per fuzz test and 4,096 stateful handler calls. Vite+ passed 27 unit tests and the formatting, lint and type checks. Playwright passed the desktop and mobile lifecycle tests. Axe reported zero serious or critical violations in those workflows and in the production-preview chain, trade and records pages at both widths.

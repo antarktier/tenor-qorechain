@@ -10,4 +10,4 @@ The [stage 1 report](tenor-qcai-stage1.pdf) scored Tenor v1 at 72/100. This tabl
 | Series enumeration        | Low      | `seriesAt(index)` reads one slot in constant time. `seriesPage(offset,limit)` caps reads at 100 IDs per call.                                                                                                                | `test_seriesPagesAreBounded`                                                     | Bounded                     |
 | Signed-fill front-running | Info     | The submitting EVM account must match the PQC-authorized taker. Public orders can still be filled by another eligible taker using their own authorization.                                                                   | `test_cannotCopyTakerFill`, `test_primaryIssuanceSellOrderPartialFills`          | Copied fills blocked        |
 
-The Solidity source bundle includes Tenor and TenorDemoToken. Stage 2 submission requires a separate QCAI run.
+The [stage 2 report](tenor-qcai-stage2.pdf) covers Tenor v2. See the [stage 2 response](stage2-response.md) for findings and supporting tests.
