@@ -25,6 +25,7 @@ export default defineConfig({
   clearScreen: false,
   build: {
     target: "es2022",
+    sourcemap: false,
     rolldownOptions: {
       onwarn(warning, warn) {
         if (warning.code === "MODULE_LEVEL_DIRECTIVE" && warning.id?.includes("/@base-ui/")) return;
