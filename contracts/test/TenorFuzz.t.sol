@@ -7,6 +7,21 @@ import {SeriesParams, SeriesState, OptionType, ExerciseStyle, Authorization, Op}
 
 /// @notice Financial arithmetic verification and property fuzzing.
 contract TenorFuzzTest is TenorTestBase {
+    function testFuzz_reclaimUsesWideProduct(uint128 extra) public {
+        SeriesParams memory p = callParams();
+        p.contractSize = 1;
+        p.strikePrice = WAD;
+        bytes32 id = tenor.createSeries(p);
+        uint256 quantity = (1 << 200) + uint256(extra);
+        fund(alice, weth, quantity);
+        write(id, alice, alice, quantity);
+        vm.warp(T0 + 31 days);
+        Authorization memory a = auth(Op.Reclaim, alice, id, address(0), quantity - 1, 0, alice);
+        tenor.reclaim(a, signAuth(a));
+        assertEq(tenor.balanceOfToken(alice, address(weth)), quantity - 1, "released");
+        assertEq(tenor.seriesState(id).poolUnderlying, 1, "remaining");
+    }
+
     function testFuzz_mulDivMatchesNaive(uint128 a, uint128 b, uint128 d) public {
         vm.assume(d != 0);
         uint256 expected = uint256(a) * uint256(b) / uint256(d);
@@ -22,9 +37,13 @@ contract TenorFuzzTest is TenorTestBase {
         assertEq(TenorMath.mulDiv(a, b, b), a, "512-bit");
     }
 
-    function testFuzz_roundingNeverCreatesUnbackedPutObligations(uint256 strike, uint256 size, uint8 w1, uint8 w2, uint8 e1)
-        public
-    {
+    function testFuzz_roundingNeverCreatesUnbackedPutObligations(
+        uint256 strike,
+        uint256 size,
+        uint8 w1,
+        uint8 w2,
+        uint8 e1
+    ) public {
         strike = bound(strike, 1, 1e30);
         size = bound(size, 1, 1e24);
         vm.assume(TenorMath.strikeDown(size, strike) != 0);
@@ -57,8 +76,16 @@ contract TenorFuzzTest is TenorTestBase {
         }
         SeriesState memory s = tenor.seriesState(id);
         assertTrue(s.poolUnderlying >= s.longSupply * 1e18, "collateralized");
-        assertEq(weth.balanceOf(address(tenor)), tenor.totalFree(address(weth)) + tenor.totalLocked(address(weth)), "weth conservation");
-        assertEq(usdc.balanceOf(address(tenor)), tenor.totalFree(address(usdc)) + tenor.totalLocked(address(usdc)), "usdc conservation");
+        assertEq(
+            weth.balanceOf(address(tenor)),
+            tenor.totalFree(address(weth)) + tenor.totalLocked(address(weth)),
+            "weth conservation"
+        );
+        assertEq(
+            usdc.balanceOf(address(tenor)),
+            tenor.totalFree(address(usdc)) + tenor.totalLocked(address(usdc)),
+            "usdc conservation"
+        );
         vm.warp(T0 + 31 days);
         uint256 rest = tenor.shortOf(id, alice);
         if (rest > 0) {

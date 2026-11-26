@@ -41,7 +41,14 @@ abstract contract SeriesFactory is CollateralEngine {
         _params[seriesId] = p;
         _seriesIds.push(seriesId);
         emit SeriesCreated(
-            seriesId, p.underlying, p.strikeAsset, p.strikePrice, p.contractSize, p.expiry, p.optionType, uint8(p.exerciseStyle)
+            seriesId,
+            p.underlying,
+            p.strikeAsset,
+            p.strikePrice,
+            p.contractSize,
+            p.expiry,
+            p.optionType,
+            uint8(p.exerciseStyle)
         );
     }
 
@@ -51,6 +58,19 @@ abstract contract SeriesFactory is CollateralEngine {
 
     function seriesAt(uint256 index) external view returns (bytes32) {
         return _seriesIds[index];
+    }
+
+    uint256 public constant MAX_SERIES_PAGE = 100;
+    error SeriesPageTooLarge();
+
+    function seriesPage(uint256 offset, uint256 limit) external view returns (bytes32[] memory ids) {
+        if (limit > MAX_SERIES_PAGE) revert SeriesPageTooLarge();
+        uint256 count = _seriesIds.length;
+        if (offset >= count) return new bytes32[](0);
+        uint256 remaining = count - offset;
+        uint256 length = limit < remaining ? limit : remaining;
+        ids = new bytes32[](length);
+        for (uint256 i; i < length; ++i) ids[i] = _seriesIds[offset + i];
     }
 
     function seriesParams(bytes32 seriesId) external view returns (SeriesParams memory) {

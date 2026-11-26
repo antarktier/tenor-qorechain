@@ -45,7 +45,9 @@ enum Op {
     CancelOrder,
     Fill,
     BumpNonce,
-    ApproveToken
+    ApproveToken,
+    ProposeOwner,
+    AcceptOwner
 }
 
 /// @notice A single post-quantum authorized instruction.

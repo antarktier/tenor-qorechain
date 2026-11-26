@@ -14,6 +14,7 @@ abstract contract TradingEngine is ExerciseEngine {
     error OrderOverfilled(bytes32 orderHash, uint256 remaining);
     error OrderMismatch();
     error SelfTrade();
+    error WrongTakerSender();
 
     event OrderFilled(
         bytes32 indexed orderHash,
@@ -32,12 +33,28 @@ abstract contract TradingEngine is ExerciseEngine {
     mapping(bytes32 orderHash => uint256) public filled;
     mapping(bytes32 orderHash => bool) public cancelledOrder;
 
+    event OrderPosted(bytes32 indexed orderHash, bytes32 indexed seriesId, Order order, bytes signature);
+    mapping(bytes32 orderHash => bool) public posted;
+
+    /// @notice Publish a verified order for discovery through Tenor's event log.
+    function postOrder(Order calldata order, bytes calldata signature) external nonReentrant {
+        bytes32 h = PqcAuth.orderHash(order);
+        _checkMaker(order, h);
+        if (msg.sender != order.maker || posted[h] || order.quantity == 0) revert OrderMismatch();
+        PqcAuth.requireValid(order.maker, signature, PqcAuth.orderMessage(order));
+        posted[h] = true;
+        emit OrderPosted(h, order.seriesId, order, signature);
+    }
+
     function hashOrder(Order calldata order) external pure returns (bytes32) {
         return PqcAuth.orderHash(order);
     }
 
     /// @notice Cancel an order; `auth.limit` carries the order hash.
-    function cancelOrder(Order calldata order, Authorization calldata auth, bytes calldata signature) external nonReentrant {
+    function cancelOrder(Order calldata order, Authorization calldata auth, bytes calldata signature)
+        external
+        nonReentrant
+    {
         _consume(auth, signature, Op.CancelOrder);
         bytes32 h = PqcAuth.orderHash(order);
         if (auth.account != order.maker || bytes32(auth.limit) != h) revert OrderMismatch();
@@ -54,6 +71,7 @@ abstract contract TradingEngine is ExerciseEngine {
         Authorization calldata auth,
         bytes calldata takerSignature
     ) external nonReentrant {
+        if (msg.sender != auth.account) revert WrongTakerSender();
         bytes32 h = PqcAuth.orderHash(order);
         _checkOrder(order, h, auth);
         PqcAuth.requireValid(order.maker, makerSignature, PqcAuth.orderMessage(order));
@@ -86,19 +104,23 @@ abstract contract TradingEngine is ExerciseEngine {
         emit OrderFilled(h, order.seriesId, order.maker, taker, order.isBuy, primary, q, premium);
     }
 
-    function _checkOrder(Order calldata order, bytes32 h, Authorization calldata auth) internal view {
+    function _checkMaker(Order calldata order, bytes32 h) private view {
         if (order.verifyingContract != address(this) || order.chainId != block.chainid) revert OrderMismatch();
         if (order.deadline < block.timestamp) revert OrderExpired(h);
         if (cancelledOrder[h]) revert OrderCancelled(h);
         if (order.nonce < minNonce[order.maker]) revert NonceTooLow(order.maker, order.nonce);
         if (order.isBuy && order.writeOnFill) revert OrderMismatch();
         if (!approvedToken[order.premiumToken]) revert TokenNotApproved(order.premiumToken);
+        (SeriesParams storage p,) = _requireSeries(order.seriesId);
+        if (block.timestamp >= p.expiry) revert SeriesExpired(order.seriesId);
+    }
+
+    function _checkOrder(Order calldata order, bytes32 h, Authorization calldata auth) internal view {
+        _checkMaker(order, h);
         if (bytes32(auth.limit) != h || auth.asset != order.premiumToken || auth.seriesId != order.seriesId) {
             revert OrderMismatch();
         }
         if (auth.recipient == address(0)) revert ZeroAddress();
         if (auth.account == order.maker) revert SelfTrade();
-        (SeriesParams storage p,) = _requireSeries(order.seriesId);
-        if (block.timestamp >= p.expiry) revert SeriesExpired(order.seriesId);
     }
 }

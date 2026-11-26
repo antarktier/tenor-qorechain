@@ -20,7 +20,19 @@ contract TenorAuthTradingTest is TenorTestBase {
         internal
         returns (Order memory o)
     {
-        o = Order(maker, address(tenor), block.chainid, callId, isBuy, writeOnFill, q, premium, address(usdc), nextNonce[maker]++, uint64(block.timestamp + 1 days));
+        o = Order(
+            maker,
+            address(tenor),
+            block.chainid,
+            callId,
+            isBuy,
+            writeOnFill,
+            q,
+            premium,
+            address(usdc),
+            nextNonce[maker]++,
+            uint64(block.timestamp + 1 days)
+        );
     }
 
     function _fillAuth(address taker, Order memory o, uint256 q, address recipient, uint256 flags)
@@ -137,6 +149,58 @@ contract TenorAuthTradingTest is TenorTestBase {
         tenor.deposit(address(fee), 10, alice);
     }
 
+    function test_ownershipRequiresBothProvenKeys() public {
+        Authorization memory proposal = auth(Op.ProposeOwner, admin, 0, address(0), 0, 0, alice);
+        bytes memory forged = signMessage(mallory, PqcAuth.authMessage(proposal));
+        vm.expectRevert(abi.encodeWithSelector(PqcAuth.InvalidPqcSignature.selector, admin));
+        tenor.transferOwnership(proposal, forged);
+        tenor.transferOwnership(proposal, signAuth(proposal));
+        assertTrue(tenor.owner() == admin, "pending");
+        Authorization memory acceptance = auth(Op.AcceptOwner, alice, 0, address(0), 0, 0, admin);
+        bytes memory wrongKey = signMessage(mallory, PqcAuth.authMessage(acceptance));
+        vm.expectRevert(abi.encodeWithSelector(PqcAuth.InvalidPqcSignature.selector, alice));
+        tenor.acceptOwnership(acceptance, wrongKey);
+        tenor.acceptOwnership(acceptance, signAuth(acceptance));
+        assertTrue(tenor.owner() == alice && tenor.pendingOwner() == address(0), "accepted");
+    }
+
+    function test_cannotCopyTakerFill() public {
+        fund(alice, weth, 1e18);
+        fund(bob, usdc, 100e6);
+        Order memory o = _order(alice, false, true, 1, 100e6);
+        Authorization memory a = _fillAuth(bob, o, 1, bob, 0);
+        bytes memory makerSig = signOrder(o);
+        bytes memory takerSig = signAuth(a);
+        vm.prank(mallory);
+        vm.expectRevert(TradingEngine.WrongTakerSender.selector);
+        tenor.fillOrder(o, makerSig, a, takerSig);
+        vm.prank(bob);
+        tenor.fillOrder(o, makerSig, a, takerSig);
+        assertEq(tenor.longOf(callId, bob), 1, "holder");
+    }
+
+    function test_transferOptionalReturnAndFalseRollback() public {
+        weth.setBehavior(MockERC20.Behavior.NoReturn);
+        fund(alice, weth, 10);
+        Authorization memory a = auth(Op.Withdraw, alice, 0, address(weth), 10, 0, alice);
+        bytes memory sig = signAuth(a);
+        weth.setBehavior(MockERC20.Behavior.ReturnFalse);
+        vm.expectRevert(abi.encodeWithSelector(TenorBase.TransferFailed.selector, address(weth)));
+        tenor.withdraw(a, sig);
+        assertEq(tenor.balanceOfToken(alice, address(weth)), 10, "balance preserved");
+        weth.setBehavior(MockERC20.Behavior.NoReturn);
+        tenor.withdraw(a, sig);
+        assertEq(weth.balanceOf(alice), 10, "no-return withdrawal");
+    }
+
+    function test_seriesPagesAreBounded() public {
+        bytes32[] memory page = tenor.seriesPage(0, 100);
+        assertTrue(page.length == 1 && page[0] == callId, "bounded result");
+        assertEq(tenor.seriesPage(type(uint256).max, 100).length, 0, "beyond end");
+        vm.expectRevert(bytes4(keccak256("SeriesPageTooLarge()")));
+        tenor.seriesPage(0, 101);
+    }
+
     // ----- trading -----
 
     function test_primaryIssuanceSellOrderPartialFills() public {
@@ -145,6 +209,7 @@ contract TenorAuthTradingTest is TenorTestBase {
         Order memory o = _order(alice, false, true, 5, 100e6);
         bytes memory makerSig = signOrder(o);
         Authorization memory a = _fillAuth(bob, o, 3, bob, 0);
+        vm.prank(a.account);
         tenor.fillOrder(o, makerSig, a, signAuth(a));
         assertEq(tenor.longOf(callId, bob), 3, "bob longs");
         assertEq(tenor.shortOf(callId, alice), 3, "alice short");
@@ -152,8 +217,10 @@ contract TenorAuthTradingTest is TenorTestBase {
         a = _fillAuth(bob, o, 3, bob, 0);
         bytes memory sig = signAuth(a);
         vm.expectRevert(abi.encodeWithSelector(TradingEngine.OrderOverfilled.selector, PqcAuth.orderHash(o), 2));
+        vm.prank(a.account);
         tenor.fillOrder(o, makerSig, a, sig);
         a = _fillAuth(bob, o, 2, bob, 0);
+        vm.prank(a.account);
         tenor.fillOrder(o, makerSig, a, signAuth(a));
         assertEq(tenor.filled(PqcAuth.orderHash(o)), 5, "filled");
     }
@@ -165,6 +232,7 @@ contract TenorAuthTradingTest is TenorTestBase {
         Order memory o = _order(bob, false, false, 2, 150e6);
         bytes memory makerSig = signOrder(o);
         Authorization memory a = _fillAuth(carol, o, 2, carol, 0);
+        vm.prank(a.account);
         tenor.fillOrder(o, makerSig, a, signAuth(a));
         assertEq(tenor.longOf(callId, carol), 2, "carol");
         assertEq(tenor.balanceOfToken(bob, address(usdc)), 300e6, "bob premium");
@@ -176,6 +244,7 @@ contract TenorAuthTradingTest is TenorTestBase {
         Order memory o = _order(bob, true, false, 2, 120e6);
         bytes memory makerSig = signOrder(o);
         Authorization memory a = _fillAuth(alice, o, 2, alice, 1);
+        vm.prank(a.account);
         tenor.fillOrder(o, makerSig, a, signAuth(a));
         assertEq(tenor.longOf(callId, bob), 2, "bob longs");
         assertEq(tenor.shortOf(callId, alice), 2, "alice short");
@@ -193,6 +262,7 @@ contract TenorAuthTradingTest is TenorTestBase {
         Authorization memory a = _fillAuth(bob, o, 1, bob, 0);
         bytes memory sig = signAuth(a);
         vm.expectRevert(abi.encodeWithSelector(TradingEngine.OrderCancelled.selector, h));
+        vm.prank(a.account);
         tenor.fillOrder(o, makerSig, a, sig);
 
         Order memory o2 = _order(alice, false, true, 1, 100e6);
@@ -201,6 +271,7 @@ contract TenorAuthTradingTest is TenorTestBase {
         a = _fillAuth(bob, o2, 1, bob, 0);
         sig = signAuth(a);
         vm.expectRevert(abi.encodeWithSelector(TradingEngine.OrderExpired.selector, PqcAuth.orderHash(o2)));
+        vm.prank(a.account);
         tenor.fillOrder(o2, makerSig, a, sig);
     }
 
@@ -211,6 +282,7 @@ contract TenorAuthTradingTest is TenorTestBase {
         Authorization memory a = _fillAuth(bob, o, 1, bob, 0);
         bytes memory sig = signAuth(a);
         vm.expectRevert(abi.encodeWithSelector(TenorBase.InsufficientBalance.selector, bob, address(usdc), 100e6, 0));
+        vm.prank(a.account);
         tenor.fillOrder(o, makerSig, a, sig);
         assertEq(tenor.balanceOfToken(alice, address(weth)), 1e18, "collateral untouched");
         assertEq(tenor.longOf(callId, bob), 0, "no longs");
@@ -224,6 +296,7 @@ contract TenorAuthTradingTest is TenorTestBase {
         Authorization memory a = _fillAuth(bob, o, 1, bob, 0);
         bytes memory sig = signAuth(a);
         vm.expectRevert(abi.encodeWithSelector(PqcAuth.InvalidPqcSignature.selector, alice));
+        vm.prank(a.account);
         tenor.fillOrder(o, makerSig, a, sig);
     }
 }

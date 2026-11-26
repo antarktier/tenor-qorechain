@@ -35,7 +35,20 @@ contract TenorHandler {
         internal
         returns (Authorization memory a, bytes memory sig)
     {
-        a = Authorization(op, account, address(tenor), block.chainid, id, asset, q, limit, to, 0, nonce[account]++, uint64(block.timestamp + 1 hours));
+        a = Authorization(
+            op,
+            account,
+            address(tenor),
+            block.chainid,
+            id,
+            asset,
+            q,
+            limit,
+            to,
+            0,
+            nonce[account]++,
+            uint64(block.timestamp + 1 hours)
+        );
         bytes memory pk = abi.encodePacked(keccak256(abi.encode("pk", account)));
         sig = abi.encodePacked(keccak256(abi.encode(pk, PqcAuth.authMessage(a))));
     }
@@ -61,28 +74,44 @@ contract TenorHandler {
     }
 
     function write(uint256 actorSeed, uint256 holderSeed, uint256 idSeed, uint256 q) external {
-        (Authorization memory a, bytes memory sig) = _auth(Op.Write, _actor(actorSeed), _id(idSeed), address(0), 1 + q % 5, 0, _actor(holderSeed));
-        try tenor.write(a, sig) { calls++; } catch {}
+        (Authorization memory a, bytes memory sig) =
+            _auth(Op.Write, _actor(actorSeed), _id(idSeed), address(0), 1 + q % 5, 0, _actor(holderSeed));
+        try tenor.write(a, sig) {
+            calls++;
+        } catch {}
     }
 
     function exercise(uint256 actorSeed, uint256 idSeed, uint256 q) external {
-        (Authorization memory a, bytes memory sig) = _auth(Op.Exercise, _actor(actorSeed), _id(idSeed), address(0), 1 + q % 3, type(uint256).max, _actor(actorSeed));
-        try tenor.exercise(a, sig) { calls++; } catch {}
+        (Authorization memory a, bytes memory sig) = _auth(
+            Op.Exercise, _actor(actorSeed), _id(idSeed), address(0), 1 + q % 3, type(uint256).max, _actor(actorSeed)
+        );
+        try tenor.exercise(a, sig) {
+            calls++;
+        } catch {}
     }
 
     function cancel(uint256 actorSeed, uint256 idSeed, uint256 q) external {
-        (Authorization memory a, bytes memory sig) = _auth(Op.Cancel, _actor(actorSeed), _id(idSeed), address(0), 1 + q % 3, 0, _actor(actorSeed));
-        try tenor.cancel(a, sig) { calls++; } catch {}
+        (Authorization memory a, bytes memory sig) =
+            _auth(Op.Cancel, _actor(actorSeed), _id(idSeed), address(0), 1 + q % 3, 0, _actor(actorSeed));
+        try tenor.cancel(a, sig) {
+            calls++;
+        } catch {}
     }
 
     function transfer(uint256 fromSeed, uint256 toSeed, uint256 idSeed, uint256 q) external {
-        (Authorization memory a, bytes memory sig) = _auth(Op.Transfer, _actor(fromSeed), _id(idSeed), address(0), 1 + q % 3, 0, _actor(toSeed));
-        try tenor.transferPosition(a, sig) { calls++; } catch {}
+        (Authorization memory a, bytes memory sig) =
+            _auth(Op.Transfer, _actor(fromSeed), _id(idSeed), address(0), 1 + q % 3, 0, _actor(toSeed));
+        try tenor.transferPosition(a, sig) {
+            calls++;
+        } catch {}
     }
 
     function reclaim(uint256 actorSeed, uint256 idSeed, uint256 q) external {
-        (Authorization memory a, bytes memory sig) = _auth(Op.Reclaim, _actor(actorSeed), _id(idSeed), address(0), 1 + q % 5, 0, _actor(actorSeed));
-        try tenor.reclaim(a, sig) { calls++; } catch {}
+        (Authorization memory a, bytes memory sig) =
+            _auth(Op.Reclaim, _actor(actorSeed), _id(idSeed), address(0), 1 + q % 5, 0, _actor(actorSeed));
+        try tenor.reclaim(a, sig) {
+            calls++;
+        } catch {}
     }
 
     function withdraw(uint256 actorSeed, uint256 amount, bool strike) external {
@@ -90,7 +119,8 @@ contract TenorHandler {
         address token = strike ? address(usdc) : address(weth);
         uint256 bal = tenor.balanceOfToken(who, token);
         if (bal == 0) return;
-        (Authorization memory a, bytes memory sig) = _auth(Op.Withdraw, who, bytes32(0), token, 1 + amount % bal, 0, who);
+        (Authorization memory a, bytes memory sig) =
+            _auth(Op.Withdraw, who, bytes32(0), token, 1 + amount % bal, 0, who);
         tenor.withdraw(a, sig);
         calls++;
     }
@@ -113,7 +143,9 @@ contract TenorInvariantTest is TenorTestBase {
         super.setUp();
         seriesIds.push(tenor.createSeries(callParams()));
         seriesIds.push(tenor.createSeries(putParams()));
-        SeriesParams memory odd = SeriesParams(address(weth), address(usdc), 1234567, 3e17 + 7, T0 + 10 days, OptionType.Put, ExerciseStyle.American);
+        SeriesParams memory odd = SeriesParams(
+            address(weth), address(usdc), 1234567, 3e17 + 7, T0 + 10 days, OptionType.Put, ExerciseStyle.American
+        );
         seriesIds.push(tenor.createSeries(odd));
         handler = new TenorHandler(tenor, weth, usdc, seriesIds);
     }
@@ -141,8 +173,12 @@ contract TenorInvariantTest is TenorTestBase {
 
     /// C2: token balances held by the contract equal free + locked ledgers (no asset creation or loss).
     function invariant_assetConservation() public view {
-        assertEq(weth.balanceOf(address(tenor)), tenor.totalFree(address(weth)) + tenor.totalLocked(address(weth)), "weth");
-        assertEq(usdc.balanceOf(address(tenor)), tenor.totalFree(address(usdc)) + tenor.totalLocked(address(usdc)), "usdc");
+        assertEq(
+            weth.balanceOf(address(tenor)), tenor.totalFree(address(weth)) + tenor.totalLocked(address(weth)), "weth"
+        );
+        assertEq(
+            usdc.balanceOf(address(tenor)), tenor.totalFree(address(usdc)) + tenor.totalLocked(address(usdc)), "usdc"
+        );
     }
 
     /// C3: supply accounting: written = outstanding + exercised + cancelled + expired.

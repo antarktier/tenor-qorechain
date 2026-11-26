@@ -13,22 +13,47 @@ interface IERC20Minimal {
 /// @title CollateralEngine
 /// @notice Deposits, free/locked balances and redemption of collateral in approved tokens.
 abstract contract CollateralEngine is TenorBase {
-    /// @notice Owner-governed token allowlist; the owner authorizes with ML-DSA-87 as well.
-    function setTokenApproval(Authorization calldata auth, bytes calldata signature) external nonReentrant {
-        _consume(auth, signature, Op.ApproveToken);
+    address public pendingOwner;
+
+    event OwnershipProposed(address indexed owner, address indexed candidate);
+    event OwnershipTransferred(address indexed previousOwner, address indexed newOwner);
+
+    modifier onlyOwnerAuthorization(Authorization calldata auth) {
         if (auth.account != owner) revert NotOwner();
+        _;
+    }
+
+    function setTokenApproval(Authorization calldata auth, bytes calldata signature)
+        external
+        nonReentrant
+        onlyOwnerAuthorization(auth)
+    {
+        _consume(auth, signature, Op.ApproveToken);
         if (auth.asset == address(0)) revert ZeroAddress();
         bool approved = auth.quantity != 0;
+        if (approved && auth.asset.code.length == 0) revert TransferFailed(auth.asset);
         approvedToken[auth.asset] = approved;
         emit TokenApproval(auth.asset, approved);
     }
 
-    /// @notice Hands token governance to a new owner. Bound to the current owner's ML-DSA-87 key.
-    function transferOwnership(Authorization calldata auth, bytes calldata signature) external nonReentrant {
-        _consume(auth, signature, Op.ApproveToken);
-        if (auth.account != owner) revert NotOwner();
-        if (auth.recipient == address(0) || auth.asset != address(0) || auth.quantity != 0) revert ZeroAddress();
-        owner = auth.recipient;
+    /// @notice Propose a successor. A zero recipient revokes the pending proposal.
+    function transferOwnership(Authorization calldata auth, bytes calldata signature)
+        external
+        nonReentrant
+        onlyOwnerAuthorization(auth)
+    {
+        _consume(auth, signature, Op.ProposeOwner);
+        pendingOwner = auth.recipient;
+        emit OwnershipProposed(owner, pendingOwner);
+    }
+
+    /// @notice The pending owner must authorize acceptance of a particular owner's proposal.
+    function acceptOwnership(Authorization calldata auth, bytes calldata signature) external nonReentrant {
+        if (auth.account != pendingOwner || auth.recipient != owner) revert NotOwner();
+        _consume(auth, signature, Op.AcceptOwner);
+        emit OwnershipTransferred(owner, auth.account);
+        owner = auth.account;
+        delete pendingOwner;
     }
 
     /// @notice Pull `amount` of an approved token from the caller into `account`'s free balance.
@@ -39,7 +64,8 @@ abstract contract CollateralEngine is TenorBase {
         if (account == address(0)) revert ZeroAddress();
         uint256 before = IERC20Minimal(token).balanceOf(address(this));
         _safeTransferFrom(token, msg.sender, address(this), amount);
-        if (IERC20Minimal(token).balanceOf(address(this)) - before != amount) revert UnsupportedTokenBehaviour(token);
+        uint256 afterBalance = IERC20Minimal(token).balanceOf(address(this));
+        if (afterBalance < before || afterBalance - before != amount) revert UnsupportedTokenBehaviour(token);
         _credit(account, token, amount);
         emit Deposited(account, token, amount);
     }
@@ -63,15 +89,18 @@ abstract contract CollateralEngine is TenorBase {
     }
 
     function _safeTransfer(address token, address to, uint256 amount) internal {
-        (bool ok, bytes memory data) = token.call(abi.encodeCall(IERC20Minimal.transfer, (to, amount)));
-        if (!ok || (data.length != 0 && !abi.decode(data, (bool))) || (data.length == 0 && token.code.length == 0)) {
-            revert TransferFailed(token);
-        }
+        _callToken(token, abi.encodeCall(IERC20Minimal.transfer, (to, amount)));
     }
 
     function _safeTransferFrom(address token, address from, address to, uint256 amount) internal {
-        (bool ok, bytes memory data) = token.call(abi.encodeCall(IERC20Minimal.transferFrom, (from, to, amount)));
-        if (!ok || (data.length != 0 && !abi.decode(data, (bool))) || (data.length == 0 && token.code.length == 0)) {
+        _callToken(token, abi.encodeCall(IERC20Minimal.transferFrom, (from, to, amount)));
+    }
+
+    function _callToken(address token, bytes memory input) private {
+        if (token.code.length == 0) revert TransferFailed(token);
+        (bool ok, bytes memory data) = token.call(input);
+        if (!ok) revert TransferFailed(token);
+        if (data.length != 0 && (data.length != 32 || abi.decode(data, (uint256)) != 1)) {
             revert TransferFailed(token);
         }
     }

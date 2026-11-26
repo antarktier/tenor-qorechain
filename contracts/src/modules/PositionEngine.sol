@@ -8,8 +8,12 @@ import {SeriesParams, SeriesState, Authorization, Op, OptionType} from "../lib/T
 /// @title PositionEngine
 /// @notice Writing (issuance), tokenized long ownership, controlled transfers and cancellation.
 abstract contract PositionEngine is SeriesFactory {
-    event Written(bytes32 indexed seriesId, address indexed writer, address indexed holder, uint256 quantity, uint256 collateral);
-    event Cancelled(bytes32 indexed seriesId, address indexed writer, uint256 quantity, uint256 underlyingOut, uint256 strikeOut);
+    event Written(
+        bytes32 indexed seriesId, address indexed writer, address indexed holder, uint256 quantity, uint256 collateral
+    );
+    event Cancelled(
+        bytes32 indexed seriesId, address indexed writer, uint256 quantity, uint256 underlyingOut, uint256 strikeOut
+    );
 
     /// @notice Lock collateral from `account`'s free balance and mint `quantity` longs to `recipient`.
     function write(Authorization calldata auth, bytes calldata signature) external nonReentrant {
@@ -86,10 +90,14 @@ abstract contract PositionEngine is SeriesFactory {
     /// @dev Burns `q` writer claims and credits the pro-rata pool share (rounded down) to `to`.
     ///      Since shortSupply >= longSupply always holds, the remaining pool still covers every
     ///      outstanding long (see docs/formal-spec.md, property C1).
-    function _releaseShort(bytes32 id, SeriesParams storage p, SeriesState storage s, address writer, uint256 q, address to)
-        internal
-        returns (uint256 uOut, uint256 kOut)
-    {
+    function _releaseShort(
+        bytes32 id,
+        SeriesParams storage p,
+        SeriesState storage s,
+        address writer,
+        uint256 q,
+        address to
+    ) internal returns (uint256 uOut, uint256 kOut) {
         uint256 bal = shortOf[id][writer];
         if (bal < q) revert InsufficientShort(writer, q, bal);
         uint256 supply = s.shortSupply;

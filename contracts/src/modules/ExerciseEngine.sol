@@ -9,10 +9,17 @@ import {SeriesParams, SeriesState, Authorization, Op, OptionType, ExerciseStyle}
 /// @notice Physical settlement of exercised rights and expiration/reclamation of collateral.
 abstract contract ExerciseEngine is PositionEngine {
     event Exercised(
-        bytes32 indexed seriesId, address indexed holder, address indexed recipient, uint256 quantity, uint256 paid, uint256 received
+        bytes32 indexed seriesId,
+        address indexed holder,
+        address indexed recipient,
+        uint256 quantity,
+        uint256 paid,
+        uint256 received
     );
     event SeriesFinalized(bytes32 indexed seriesId, uint256 expiredLongs);
-    event Reclaimed(bytes32 indexed seriesId, address indexed writer, uint256 quantity, uint256 underlyingOut, uint256 strikeOut);
+    event Reclaimed(
+        bytes32 indexed seriesId, address indexed writer, uint256 quantity, uint256 underlyingOut, uint256 strikeOut
+    );
 
     /// @notice European series may only be exercised within this window before expiry.
     uint256 public constant EUROPEAN_WINDOW = 1 hours;

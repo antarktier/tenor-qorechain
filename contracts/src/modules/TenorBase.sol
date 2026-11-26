@@ -38,9 +38,7 @@ abstract contract TenorBase {
     event AuthorizationConsumed(address indexed account, Op indexed op, uint256 nonce, bytes32 authHash);
     event MinNonceRaised(address indexed account, uint256 minNonce);
     /// @dev ERC-1155 compatible event so indexers can follow long option tokens (id = seriesId).
-    event TransferSingle(
-        address indexed operator, address indexed from, address indexed to, uint256 id, uint256 value
-    );
+    event TransferSingle(address indexed operator, address indexed from, address indexed to, uint256 id, uint256 value);
 
     uint256 private _lock = 1;
 

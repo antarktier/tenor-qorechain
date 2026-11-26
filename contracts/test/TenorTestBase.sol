@@ -3,9 +3,7 @@ pragma solidity ^0.8.24;
 
 import {Tenor} from "../src/Tenor.sol";
 import {PqcAuth} from "../src/lib/PqcAuth.sol";
-import {
-    SeriesParams, Authorization, Order, Op, OptionType, ExerciseStyle
-} from "../src/lib/TenorTypes.sol";
+import {SeriesParams, Authorization, Order, Op, OptionType, ExerciseStyle} from "../src/lib/TenorTypes.sol";
 import {MockQorePQC} from "./mocks/MockQorePQC.sol";
 import {MockERC20} from "./mocks/MockERC20.sol";
 import {PQC_VERIFY, PQC_KEY_STATUS, ML_DSA_87} from "../src/interfaces/IQorePQC.sol";
@@ -85,10 +83,15 @@ abstract contract TenorTestBase {
         return signMessage(order.maker, PqcAuth.orderMessage(order));
     }
 
-    function auth(Op op, address account, bytes32 seriesId, address asset, uint256 quantity, uint256 limit, address recipient)
-        internal
-        returns (Authorization memory a)
-    {
+    function auth(
+        Op op,
+        address account,
+        bytes32 seriesId,
+        address asset,
+        uint256 quantity,
+        uint256 limit,
+        address recipient
+    ) internal returns (Authorization memory a) {
         a = Authorization({
             op: op,
             account: account,
@@ -115,11 +118,17 @@ abstract contract TenorTestBase {
 
     /// @dev 1 option = 1 WETH (1e18), strike 2,000 USDC (6 decimals) => strikePrice = 2000e6 per 1e18.
     function callParams() internal view returns (SeriesParams memory) {
-        return SeriesParams(address(weth), address(usdc), 2000e6, 1e18, T0 + 30 days, OptionType.Call, ExerciseStyle.American);
+        return
+            SeriesParams(
+                address(weth), address(usdc), 2000e6, 1e18, T0 + 30 days, OptionType.Call, ExerciseStyle.American
+            );
     }
 
     function putParams() internal view returns (SeriesParams memory) {
-        return SeriesParams(address(weth), address(usdc), 1800e6, 1e18, T0 + 30 days, OptionType.Put, ExerciseStyle.American);
+        return
+            SeriesParams(
+                address(weth), address(usdc), 1800e6, 1e18, T0 + 30 days, OptionType.Put, ExerciseStyle.American
+            );
     }
 
     function write(bytes32 id, address writer, address holder, uint256 q) internal {
