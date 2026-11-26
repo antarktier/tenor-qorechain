@@ -1,11 +1,11 @@
 import { blake3 } from "@noble/hashes/blake3.js";
-import { readdir, readFile, mkdir, rm } from "node:fs/promises";
+import { readdir, readFile, mkdir, rm, writeFile } from "node:fs/promises";
 import { extname, join } from "node:path";
 
 const dist = "app/dist";
 const out = "out/cf";
 const limit = 1_400_000;
-const chunkLimit = 1_300_000;
+const completionPath = join(out, "completion-jwt");
 const scriptPath = "`/accounts/${accountId}/workers/scripts/tenor`";
 const jsonHeaders = '{ "Content-Type": "application/json" }';
 
@@ -31,12 +31,19 @@ async function* assets() {
   }
 }
 
-async function write(name: string, source: string, maxSize = limit) {
+async function write(name: string, source: string, privateFile = false) {
   const size = Buffer.byteLength(source);
-  if (size >= maxSize) throw new Error(`${name} is ${size} bytes, exceeding the payload limit`);
+  if (size >= limit) throw new Error(`${name} is ${size} bytes, exceeding the payload limit`);
   const path = join(out, name);
-  await Bun.write(path, source, { createPath: true });
+  if (privateFile) await writePrivate(path, source);
+  else await Bun.write(path, source, { createPath: true });
   console.log(`${path} ${size} bytes`);
+}
+
+async function writePrivate(path: string, content: string) {
+  await mkdir(out, { recursive: true });
+  await rm(path, { force: true });
+  await writeFile(path, content, { mode: 0o600, flag: "wx" });
 }
 
 async function buildManifest(files: AsyncIterable<{ path: string; hash: string; size: number }>) {
@@ -98,24 +105,11 @@ ${requestSource}${sessionSource(manifest)}  return { jwt, buckets };
   );
 }
 
-function uploadSource(jwt: string, parts: string[]) {
-  return `async () => {
-  const form = new FormData();
-${parts.join("")}  const response = await fetch(\`https://api.cloudflare.com/client/v4/accounts/\${accountId}/workers/assets/upload?base64=true\`, {
-    method: "POST",
-    headers: { Authorization: ${JSON.stringify("Bearer " + jwt)} },
-    body: form,
-  });
-${responseSource}  const upload = await readResult(response);
-  if ("error" in upload) return upload;
-  const { result } = upload;
-  return { jwt: result?.jwt ?? null, uploaded: [...form.keys()].length };
-}
-`;
-}
-
 async function upload(file: string) {
-  const { jwt, buckets }: { jwt: unknown; buckets: unknown } = await Bun.file(file).json();
+  const { jwt, buckets }: { jwt?: unknown; buckets?: unknown } =
+    (await Bun.file(file)
+      .json()
+      .catch(() => null)) ?? {};
   if (
     typeof jwt !== "string" ||
     !jwt ||
@@ -129,49 +123,43 @@ async function upload(file: string) {
     throw new Error("Expected a session result with jwt and buckets");
   }
 
-  const needed = new Set<string>(buckets.flat());
-  const assetParts = new Map<string, string>();
-  if (needed.size) {
+  await rm(completionPath, { force: true });
+  let completion: unknown = jwt;
+  if (buckets.length) {
+    const accountId = Bun.env.CLOUDFLARE_ACCOUNT_ID;
+    if (!accountId || !/^[a-f0-9]{32}$/i.test(accountId)) {
+      throw new Error("Set CLOUDFLARE_ACCOUNT_ID to the runner's account ID");
+    }
+    const needed = new Set<string>(buckets.flat());
+    const parts = new Map<string, Blob>();
     for await (const { hash, base64, type } of assets()) {
-      if (needed.has(hash)) {
-        assetParts.set(
-          hash,
-          `  form.append("${hash}", new Blob(["${base64}"], { type: ${JSON.stringify(type)} }), "${hash}");\n`,
-        );
-      }
+      if (needed.has(hash)) parts.set(hash, new Blob([base64], { type }));
     }
-  }
-
-  const payloads: string[] = [];
-  const overhead = Buffer.byteLength(uploadSource(jwt, []));
-  for (const bucket of buckets) {
-    let parts: string[] = [];
-    let size = overhead;
-    for (const hash of bucket) {
-      const part = assetParts.get(hash);
-      if (!part)
+    for (const hash of needed) {
+      if (!parts.has(hash))
         throw new Error(`Missing asset ${hash} in app/dist. Generate a session for this build.`);
-      const partSize = Buffer.byteLength(part);
-      if (overhead + partSize >= limit)
-        throw new Error(`Asset ${hash} cannot fit in one upload payload`);
-      if (size + partSize >= limit) {
-        payloads.push(uploadSource(jwt, parts));
-        parts = [];
-        size = overhead;
-      }
-      parts.push(part);
-      size += partSize;
     }
-    if (parts.length) payloads.push(uploadSource(jwt, parts));
+    for (const [index, bucket] of buckets.entries()) {
+      const form = new FormData();
+      for (const hash of bucket) form.append(hash, parts.get(hash)!, hash);
+      const response = await fetch(
+        `https://api.cloudflare.com/client/v4/accounts/${accountId}/workers/assets/upload?base64=true`,
+        { method: "POST", headers: { Authorization: `Bearer ${jwt}` }, body: form },
+      ).catch(() => {
+        throw new Error(`Asset upload bucket ${index + 1} could not reach Cloudflare`);
+      });
+      const data = await response.json().catch(() => null);
+      if (!response.ok || data?.success !== true) {
+        throw new Error(`Asset upload bucket ${index + 1} failed (HTTP ${response.status})`);
+      }
+      completion = data.result?.jwt;
+    }
   }
-
-  await mkdir(out, { recursive: true });
-  for (const name of await readdir(out)) {
-    if (/^2-upload-\d+\.js$/.test(name)) await rm(join(out, name));
+  if (typeof completion !== "string" || !completion.trim()) {
+    throw new Error("Cloudflare did not return a completion JWT");
   }
-  for (const [index, source] of payloads.entries()) await write(`2-upload-${index + 1}.js`, source);
-  if (!payloads.length)
-    console.log("No uploads needed. Use the session JWT to generate the deploy payload.");
+  await writePrivate(completionPath, completion);
+  console.log("completion jwt saved");
 }
 
 function deploySource() {
@@ -217,104 +205,25 @@ function deploySource() {
 `;
 }
 
-async function deploy(jwt: string) {
+async function deploy() {
+  const jwt = (await Bun.file(completionPath).text()).trim();
+  if (!jwt) throw new Error("Missing completion JWT");
   await write(
     "3-deploy.js",
     `async () => {
 ${requestSource}  const jwt = ${JSON.stringify(jwt)};
 ${deploySource()}}
 `,
+    true,
   );
-}
-
-async function final() {
-  const manifest = await buildManifest(assets());
-  await write(
-    "c-final.js",
-    `async () => {
-${requestSource}${sessionSource(manifest)}  if (buckets.length) return { error: "Assets still missing", remaining: buckets.flat().length };
-${deploySource()}}
-`,
-    chunkLimit,
-  );
-}
-
-function chunkSource(manifest: Awaited<ReturnType<typeof buildManifest>>, parts: string[]) {
-  return `async () => {
-${requestSource}${sessionSource(manifest)}  if (!buckets.length) return { done: true, jwt };
-  const assets = {
-${parts.join("")}  };
-  let uploaded = 0;
-  let remaining = 0;
-  let completionJwt = null;
-  for (const bucket of buckets) {
-    const form = new FormData();
-    let count = 0;
-    for (const hash of bucket) {
-      if (!Object.hasOwn(assets, hash)) {
-        remaining++;
-        continue;
-      }
-      const [base64, type] = assets[hash];
-      form.append(hash, new Blob([base64], { type }), hash);
-      count++;
-    }
-    if (!count) continue;
-    const response = await fetch(\`https://api.cloudflare.com/client/v4/accounts/\${accountId}/workers/assets/upload?base64=true\`, {
-      method: "POST",
-      headers: { Authorization: "Bearer " + jwt },
-      body: form,
-    });
-    const upload = await readResult(response);
-    if ("error" in upload) return upload;
-    uploaded += count;
-    completionJwt = upload.result?.jwt ?? null;
-  }
-  return { uploaded, remaining, completionJwt };
-}
-`;
-}
-
-async function chunks() {
-  const manifest = await buildManifest(assets());
-  const overhead = Buffer.byteLength(chunkSource(manifest, []));
-  const payloads: string[] = [];
-  const seen = new Set<string>();
-  let parts: string[] = [];
-  let size = overhead;
-  for await (const { hash, base64, type } of assets()) {
-    if (seen.has(hash)) continue;
-    seen.add(hash);
-    const part = `    "${hash}": ${JSON.stringify([base64, type])},\n`;
-    const partSize = Buffer.byteLength(part);
-    if (overhead + partSize >= chunkLimit)
-      throw new Error(`Asset ${hash} cannot fit in one chunk payload`);
-    if (size + partSize >= chunkLimit) {
-      payloads.push(chunkSource(manifest, parts));
-      parts = [];
-      size = overhead;
-    }
-    parts.push(part);
-    size += partSize;
-  }
-  if (parts.length) payloads.push(chunkSource(manifest, parts));
-
-  await mkdir(out, { recursive: true });
-  for (const name of await readdir(out)) {
-    if (/^c-\d+\.js$/.test(name)) await rm(join(out, name));
-  }
-  for (const [index, source] of payloads.entries())
-    await write(`c-${index + 1}.js`, source, chunkLimit);
 }
 
 const [command = "session", argument, ...extra] = Bun.argv.slice(2);
 if (extra.length) throw new Error("Too many arguments");
 if (command === "session" && argument === undefined) await session();
-else if (command === "chunks" && argument === undefined) await chunks();
-else if (command === "final" && argument === undefined) await final();
 else if (command === "upload" && argument) await upload(argument);
-else if (command === "deploy" && argument) await deploy(argument);
+else if (command === "deploy" && argument === undefined) await deploy();
 else
   throw new Error(
-    "Usage: bun scripts/cf-payload.ts [chunks | final | session | upload <session-result.json> | deploy <completion-jwt>]",
+    "Usage: bun scripts/cf-payload.ts [session | upload <session-result.json> | deploy]",
   );

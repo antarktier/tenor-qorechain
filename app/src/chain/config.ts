@@ -1,10 +1,18 @@
 import { getAddress } from "viem";
 import type { Deployment } from "./types";
 
-const files = import.meta.glob<Deployment>("../../../deployments/{diana,diana-v1,local}.json", {
+const files = import.meta.glob<Deployment>("../../../deployments/{diana,diana-v1}.json", {
   eager: true,
   import: "default",
 });
+
+const localFiles =
+  import.meta.env.DEV || import.meta.env.MODE === "e2e"
+    ? import.meta.glob<Deployment>("../../../deployments/local.json", {
+        eager: true,
+        import: "default",
+      })
+    : {};
 
 export const DIANA = {
   chainId: 9800,
@@ -42,10 +50,14 @@ export function normalizeDeployment(raw: Deployment): Deployment {
 export function bundledDeployments(
   origin = typeof location === "undefined" ? "" : location.origin,
 ): Deployment[] {
-  const localOrigin = import.meta.env.MODE === "e2e" && isLoopback(origin);
-  return Object.values(files)
+  return selectDeployments([...Object.values(files), ...Object.values(localFiles)], origin);
+}
+
+export function selectDeployments(files: Deployment[], origin: string): Deployment[] {
+  const local = (import.meta.env.DEV || import.meta.env.MODE === "e2e") && isLoopback(origin);
+  return files
+    .filter((d) => d.network === "diana" || (local && d.network === "local" && isLoopback(d.rpc)))
     .map(normalizeDeployment)
-    .filter((d) => d.network === "diana" || (localOrigin && isLoopback(d.rpc)))
     .sort((a, b) =>
       a.network === b.network
         ? (b.version ?? 1) - (a.version ?? 1)

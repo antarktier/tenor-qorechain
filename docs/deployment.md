@@ -16,14 +16,14 @@ Run `bun run snapshot` to refresh history, then `bun run build` to produce `app/
 
 Run the commands from the repository root. Keep the same build in `app/dist` through the upload.
 
-1. Run `bun scripts/cf-payload.ts session`. Execute `out/cf/1-session.js` in the runner and save its returned `{jwt, buckets}` to `out/cf/session-result.json`. The manifest uses Wrangler's BLAKE3 hash of the base64 contents followed by the file extension without its dot.
-2. Run `bun scripts/cf-payload.ts upload out/cf/session-result.json`. Execute the generated `out/cf/2-upload-<n>.js` files one at a time in numeric order. Use the JWT returned by the final upload as the completion token. If the session returns empty buckets, use its JWT directly.
-3. Run `bun scripts/cf-payload.ts deploy "<completion-jwt>"` and execute `out/cf/3-deploy.js`. It deploys the assets-only Worker `tenor` with SPA fallback, disables workers.dev and preview URLs, clears schedules, and attaches `tenor.antarktier.com`.
+1. Run `bun scripts/cf-payload.ts session`. Execute `out/cf/1-session.js` through the Cloudflare API runner using `cloudflare.request`. Save its returned `{jwt, buckets}` to `out/cf/session-result.json` with file permissions `0600`.
+2. Set `CLOUDFLARE_ACCOUNT_ID` to the runner's account ID. Run `bun scripts/cf-payload.ts upload out/cf/session-result.json` on the local machine. It sends one multipart request per bucket using the session JWT and the manifest's base64-encoded assets. It saves the completion JWT to `out/cf/completion-jwt` with permissions `0600`. When there are no buckets, the session JWT is used for deployment.
+3. Run `bun scripts/cf-payload.ts deploy` and execute `out/cf/3-deploy.js` through the runner. It deploys the assets-only Worker `tenor` with SPA fallback, disables workers.dev and preview URLs, clears schedules, and attaches `tenor.antarktier.com`.
 
-The helper prints the byte count of each generated payload and keeps each file below 1,400,000 bytes. The gitignored `out/cf/` directory contains short-lived credentials once you generate upload and deploy payloads.
+The gitignored `out/cf/` directory holds the deployment payloads and short-lived credentials.
 
 ## Release evidence
 
 Diana v2 deployment and benchmark series are recorded in the release manifest. The [primary ask transaction](https://explore.qore.network/tx/0x58d34296c0e0c795e2dbe2a0a3e33126dd10b79eb99504624ef9494b43e625be) records a real ML-DSA-87-verified order against the v2 call series.
 
-Foundry passed 43 tests, including 512 cases per fuzz test and 4,096 stateful handler calls. Vite+ passed 24 unit tests and the formatting, lint and type checks. Playwright passed the desktop and mobile lifecycle tests. Axe reported zero serious or critical violations in those workflows and in the production-preview chain, trade and records pages at both widths.
+Foundry passed 43 tests, including 512 cases per fuzz test and 4,096 stateful handler calls. Vite+ passed 27 unit tests and the formatting, lint and type checks. Playwright passed the desktop and mobile lifecycle tests. Axe reported zero serious or critical violations in those workflows and in the production-preview chain, trade and records pages at both widths.
